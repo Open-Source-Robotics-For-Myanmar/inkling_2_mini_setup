@@ -288,6 +288,72 @@ def probe_server_models(endpoint: str) -> list[str]:
     return ids
 
 
+def probe_server_token_usage(endpoint: str) -> tuple[int | None, int, int]:
+    """Return (used tokens, total context, active slots) from llama-server /slots."""
+    normalized = endpoint.strip().rstrip("/")
+    if normalized.endswith("/v1/chat/completions"):
+        base_url = normalized[: -len("/v1/chat/completions")]
+    elif normalized.endswith("/v1/responses"):
+        base_url = normalized[: -len("/v1/responses")]
+    elif normalized.endswith("/v1/messages"):
+        base_url = normalized[: -len("/v1/messages")]
+    else:
+        base_url = normalized
+
+    request = Request(
+        f"{base_url}/slots",
+        headers={"Authorization": f"Bearer {DEFAULT_API_KEY}"},
+        method="GET",
+    )
+    try:
+        with urlopen(request, timeout=4) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"HTTP {exc.code}: {detail or exc.reason}") from exc
+    except URLError as exc:
+        raise RuntimeError(f"Could not read token usage: {exc.reason}") from exc
+
+    if not isinstance(payload, list) or not all(isinstance(slot, dict) for slot in payload):
+        raise ValueError("Server returned an invalid /slots response.")
+
+    total_ctx = 0
+    used_tokens = 0
+    active_slots = 0
+    usage_known = True
+    for slot in payload:
+        ctx = slot.get("n_ctx")
+        if isinstance(ctx, int) and ctx > 0:
+            total_ctx += ctx
+        processing = bool(slot.get("is_processing"))
+        active_slots += int(processing)
+
+        used = next(
+            (slot.get(key) for key in ("n_past", "n_tokens")
+             if isinstance(slot.get(key), int) and slot.get(key) >= 0),
+            None,
+        )
+        if used is None:
+            # Newer llama.cpp versions expose the prompt and generated counts separately.
+            prompt = slot.get("n_prompt_tokens", slot.get("n_prompt_eval"))
+            next_token = slot.get("next_token")
+            decoded = next_token.get("n_decoded") if isinstance(next_token, dict) else slot.get("n_decoded")
+            if isinstance(prompt, int) and isinstance(decoded, int):
+                used = prompt + decoded
+            elif not processing:
+                used = 0
+            else:
+                usage_known = False
+        if used is None:
+            usage_known = False
+        else:
+            used_tokens += used
+
+    if not payload or total_ctx <= 0:
+        raise ValueError("Server /slots did not report context capacity.")
+    return (used_tokens if usage_known else None, total_ctx, active_slots)
+
+
 # ---------------------------------------------------------------------------
 # Calm Dark Sage Configurator GUI
 # ---------------------------------------------------------------------------
@@ -295,7 +361,7 @@ class ClientConfigApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("VS Code Copilot Client Config")
-        self.geometry("880x620")
+        self.geometry("880x690")
         self.minsize(740, 500)
         self.configure(bg=PALETTE["bg_main"])
 
@@ -320,6 +386,8 @@ class ClientConfigApp(tk.Tk):
         self.config_path_var = tk.StringVar(value=str(default_vscode_config_path()))
 
         self.summary_var = tk.StringVar(value="")
+        self.token_usage_var = tk.StringVar(value="စတင်ချိတ်ဆက်နေသည်…")
+        self.token_usage_detail_var = tk.StringVar(value="")
         self.subtitle_var = tk.StringVar(value=f"Target: {default_vscode_config_path()}")
 
         self._setup_styles()
@@ -398,7 +466,7 @@ class ClientConfigApp(tk.Tk):
 
     def _build_ui(self) -> None:
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(3, weight=1)
+        self.rowconfigure(4, weight=1)
 
         # 1. Header
         header = ttk.Frame(self, style="Main.TFrame", padding=(16, 12, 16, 8))
@@ -421,9 +489,27 @@ class ClientConfigApp(tk.Tk):
         )
         self.status_badge.grid(row=0, column=1, sticky="e")
 
-        # 2. Settings Card
+        # 2. Live context usage from llama-server's /slots endpoint.
+        usage_card = ttk.Frame(self, style="Card.TFrame", padding=(14, 10))
+        usage_card.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 10))
+        usage_card.columnconfigure(0, weight=1)
+        usage_header = ttk.Frame(usage_card, style="Row.TFrame")
+        usage_header.grid(row=0, column=0, sticky="ew")
+        ttk.Label(usage_header, text="Context Token Usage", style="Field.TLabel").pack(side="left")
+        ttk.Label(usage_header, textvariable=self.token_usage_var, style="Cmd.TLabel").pack(side="right")
+        style = ttk.Style(self)
+        style.configure("Usage.Horizontal.TProgressbar", troughcolor=PALETTE["bg_input"], background=PALETTE["sage"], bordercolor=PALETTE["border"])
+        self.token_usage_bar = ttk.Progressbar(
+            usage_card, style="Usage.Horizontal.TProgressbar", mode="determinate", maximum=100, value=0
+        )
+        self.token_usage_bar.grid(row=1, column=0, sticky="ew", pady=(8, 4))
+        ttk.Label(usage_card, textvariable=self.token_usage_detail_var, style="Cmd.TLabel").grid(
+            row=2, column=0, sticky="w"
+        )
+
+        # 3. Settings Card
         card = ttk.Frame(self, style="Card.TFrame", padding=(14, 12))
-        card.grid(row=1, column=0, sticky="ew", padx=16, pady=(0, 10))
+        card.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 10))
         card.columnconfigure(1, weight=1)
 
         # Row 0: Server URL & Active Model Preset
@@ -504,9 +590,9 @@ class ClientConfigApp(tk.Tk):
             row=4, column=0, columnspan=2, sticky="w", pady=(6, 0)
         )
 
-        # 3. Colored Action Buttons Bar
+        # 4. Colored Action Buttons Bar
         actions = ttk.Frame(self, style="Main.TFrame", padding=(16, 0, 16, 8))
-        actions.grid(row=2, column=0, sticky="ew")
+        actions.grid(row=3, column=0, sticky="ew")
 
         ttk.Button(actions, text="▶ Save to VS Code", style="Save.TButton", command=self._save_vscode_config).pack(
             side="left", padx=(0, 8)
@@ -522,9 +608,9 @@ class ClientConfigApp(tk.Tk):
         ttk.Button(actions, text="Preview JSON", style="Soft.TButton", command=self._log_preview).pack(side="left", padx=(0, 6))
         ttk.Button(actions, text="Clear Log", style="Soft.TButton", command=self._clear_log).pack(side="right")
 
-        # 4. Log Console (replaces chatting box)
+        # 5. Log Console (replaces chatting box)
         console_wrap = ttk.Frame(self, style="Card.TFrame", padding=2)
-        console_wrap.grid(row=3, column=0, sticky="nsew", padx=16, pady=(0, 14))
+        console_wrap.grid(row=4, column=0, sticky="nsew", padx=16, pady=(0, 14))
         console_wrap.columnconfigure(0, weight=1)
         console_wrap.rowconfigure(0, weight=1)
 
@@ -772,7 +858,17 @@ class ClientConfigApp(tk.Tk):
         except (RuntimeError, ValueError, OSError, json.JSONDecodeError) as exc:
             self._schedule_ui(lambda err=str(exc): self._finish_probe(endpoint, verbose, error=err))
             return
-        self._schedule_ui(lambda: self._finish_probe(endpoint, verbose, model_ids=model_ids))
+        try:
+            token_usage = probe_server_token_usage(endpoint)
+            usage_error = None
+        except (RuntimeError, ValueError, OSError, json.JSONDecodeError) as exc:
+            token_usage = None
+            usage_error = str(exc)
+        self._schedule_ui(
+            lambda: self._finish_probe(
+                endpoint, verbose, model_ids=model_ids, token_usage=token_usage, usage_error=usage_error
+            )
+        )
 
     def _finish_probe(
         self,
@@ -780,6 +876,8 @@ class ClientConfigApp(tk.Tk):
         verbose: bool,
         model_ids: list[str] | None = None,
         error: str | None = None,
+        token_usage: tuple[int | None, int, int] | None = None,
+        usage_error: str | None = None,
     ) -> None:
         self._checking = False
         if self._closing or endpoint != self.endpoint_var.get().strip():
@@ -787,6 +885,9 @@ class ClientConfigApp(tk.Tk):
 
         if error is not None or not model_ids:
             self.status_badge.configure(text="○ Unavailable", bg=PALETTE["bg_input"], fg=PALETTE["err"])
+            self.token_usage_var.set("မရရှိနိုင်ပါ")
+            self.token_usage_detail_var.set("Server ချိတ်ဆက်မှုကို စစ်ဆေးပါ။")
+            self.token_usage_bar.configure(value=0)
             if verbose:
                 self._log(f"[server] {error or 'Unavailable'}\n", "err")
             return
@@ -795,6 +896,25 @@ class ClientConfigApp(tk.Tk):
         self.status_badge.configure(text=f"● Ready · {active_id}", bg=PALETTE["ok"], fg="#10201B")
         if verbose:
             self._log(f"[server] Ready — active model(s): {', '.join(model_ids)}\n", "ready")
+
+        if token_usage is None:
+            self.token_usage_var.set("Token usage မရရှိနိုင်ပါ")
+            self.token_usage_detail_var.set(usage_error or "llama-server /slots endpoint ကို မဖတ်နိုင်ပါ။")
+            self.token_usage_bar.configure(value=0)
+        else:
+            used_tokens, total_ctx, active_slots = token_usage
+            if used_tokens is None:
+                self.token_usage_var.set(f"— / {total_ctx:,} tokens")
+                self.token_usage_detail_var.set(
+                    f"Active slot {active_slots} · Token usage is unavailable in this server version."
+                )
+                self.token_usage_bar.configure(value=0)
+            else:
+                ratio = min(100.0, used_tokens * 100.0 / total_ctx)
+                self.token_usage_var.set(f"{used_tokens:,} / {total_ctx:,} tokens  ({ratio:.1f}%)")
+                state_text = f"အသုံးပြုနေသော slot {active_slots} ခု" if active_slots else "လက်ရှိ request မရှိပါ"
+                self.token_usage_detail_var.set(f"{state_text} · 10 စက္ကန့်တိုင်း update လုပ်သည်။")
+                self.token_usage_bar.configure(value=ratio)
 
         matched = PRESET_BY_ID.get(active_id)
         if matched is not None and verbose and self.model_var.get() != matched.display_name:
