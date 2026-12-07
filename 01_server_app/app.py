@@ -49,20 +49,24 @@ DEFAULT_SERVER_BIN = "./llama.cpp/llama-server"
 DEFAULT_MODELS_ROOT = HOME / "models"
 DEFAULT_MODEL_PATH = DEFAULT_MODELS_ROOT / "Inkling-2-Mini-GGUF" / "Inkling-2-Mini-UD-Q4_K_XL.gguf"
 
-DEFAULT_CTX_SIZE = 131072
+DEFAULT_CTX_SIZE = 204800
+DEFAULT_KV_TYPE = "q8_0"
 DEFAULT_MAX_PREDICT = -1
-DEFAULT_REASONING_EFFORT = "low"
-QWEN3_VL_MODEL_NAME = "qwen3vl-4b-instruct"
-QWEN3_VL_NATIVE_CTX_SIZE = 262144
-QWEN3_VL_DEFAULT_CTX_SIZE = 409600
-QWEN3_VL_MAX_PREDICT = -1
+DEFAULT_THINKING_ENABLED = False
+DEFAULT_REASONING_EFFORT_ON = "low"
+DEFAULT_REASONING_EFFORT_OFF = "none"
+QWEN35_9B_MODEL_NAME = "qwen3.5-9b"
+QWEN35_9B_NATIVE_CTX_SIZE = 262144
+QWEN35_9B_DEFAULT_CTX_SIZE = 262144
+QWEN35_9B_DEFAULT_KV_TYPE = "q8_0"
+QWEN35_9B_MAX_PREDICT = -1
 
 CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (2048, "2K (2048)"),
     (32768, "32K (32768)"),
     (65536, "64K (65536)"),
-    (131072, "128K (131072) — Default"),
-    (204800, "200K (204800)"),
+    (131072, "128K (131072)"),
+    (204800, "200K (204800) — Default"),
     (262144, "256K (262144)"),
     (294912, "288K (294912)"),
     (368640, "360K (368640)"),
@@ -165,14 +169,28 @@ def infer_alias(model_path: Path) -> str:
     lower_full = str(model_path).lower()
     if "inkling-2-mini" in lower_full:
         return "inkling-2-mini"
+    if QWEN35_9B_MODEL_NAME in lower_full:
+        return QWEN35_9B_MODEL_NAME
     stem = re.sub(r"[-_](ud[-_])?q\d.*$", "", model_path.stem, flags=re.IGNORECASE)
     return stem.lower() or model_path.stem.lower()
 
 
 def default_context_size(model_path: Path) -> int:
-    if QWEN3_VL_MODEL_NAME in model_path.name.lower():
-        return QWEN3_VL_DEFAULT_CTX_SIZE
+    if QWEN35_9B_MODEL_NAME in model_path.name.lower():
+        return QWEN35_9B_DEFAULT_CTX_SIZE
     return DEFAULT_CTX_SIZE
+
+
+def default_kv_type(model_path: Path) -> str:
+    if QWEN35_9B_MODEL_NAME in model_path.name.lower():
+        return QWEN35_9B_DEFAULT_KV_TYPE
+    return DEFAULT_KV_TYPE
+
+
+def supports_thinking_toggle(model_path: Path) -> bool:
+    name_lower = model_path.name.lower()
+    full_lower = str(model_path).lower()
+    return "inkling-2-mini" in full_lower or QWEN35_9B_MODEL_NAME in name_lower
 
 
 def format_model_label(path: Path) -> str:
@@ -186,8 +204,9 @@ def format_model_label(path: Path) -> str:
 class ServerConfig:
     model_path: Path = DEFAULT_MODEL_PATH
     use_vision: bool = True
+    enable_thinking: bool = DEFAULT_THINKING_ENABLED
     ctx_size: int = DEFAULT_CTX_SIZE
-    kv_type: str = "q4_0"
+    kv_type: str = DEFAULT_KV_TYPE
     max_predict: int | None = None
     host: str = "0.0.0.0"
     port: int = 8081
@@ -218,47 +237,75 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
         str(cfg.model_path),
     ]
     is_inkling_model = "inkling-2-mini" in str(cfg.model_path).lower()
-    is_qwen3_vl_model = QWEN3_VL_MODEL_NAME in cfg.model_path.name.lower()
+    is_qwen35_9b_model = QWEN35_9B_MODEL_NAME in cfg.model_path.name.lower()
     max_predict = cfg.max_predict
     if max_predict is None:
-        max_predict = QWEN3_VL_MAX_PREDICT if is_qwen3_vl_model else DEFAULT_MAX_PREDICT
+        max_predict = QWEN35_9B_MAX_PREDICT if is_qwen35_9b_model else DEFAULT_MAX_PREDICT
     mmproj = cfg.mmproj_path()
     if mmproj is not None:
         cmd.extend(["--mmproj", str(mmproj)])
 
-    cmd.extend(["--ctx-size", str(cfg.ctx_size), "--ubatch-size", "512", "-ctk", cfg.kv_type, "-ctv", cfg.kv_type])
+    ubatch_size = "256" if is_inkling_model else "512"
+    cmd.extend(["--ctx-size", str(cfg.ctx_size), "--ubatch-size", ubatch_size, "-ctk", cfg.kv_type, "-ctv", cfg.kv_type])
     if is_inkling_model:
+        reasoning_effort = DEFAULT_REASONING_EFFORT_ON if cfg.enable_thinking else DEFAULT_REASONING_EFFORT_OFF
         cmd.extend(
             [
+                "--reasoning-effort",
+                reasoning_effort,
+                "--temp",
+                "1.0",
+                "--top-p",
+                "1.0",
+                "--top-k",
+                "0",
+                "--min-p",
+                "0.0",
+                "--presence-penalty",
+                "0.5",
+                "--repeat-penalty",
+                "1.0",
                 "--jinja",
                 "-ngl",
                 "99",
                 "-cmoe",
-                "--no-op-offload",
+                "--moe-cache-mib",
+                "auto",
                 "--no-mmproj-offload",
                 "-fa",
                 "on",
-                "--reasoning-effort",
-                DEFAULT_REASONING_EFFORT,
             ]
         )
-    elif is_qwen3_vl_model:
+    elif is_qwen35_9b_model:
+        thinking_kwargs = '{"enable_thinking": true}' if cfg.enable_thinking else '{"enable_thinking": false}'
+        qwen_temp = "0.6" if cfg.enable_thinking else "0.7"
+        qwen_top_p = "0.95" if cfg.enable_thinking else "0.8"
         cmd.extend(
             [
-                "--repeat-penalty",
-                "1.1",
+                "--chat-template-kwargs",
+                thinking_kwargs,
+                "--temp",
+                qwen_temp,
+                "--top-p",
+                qwen_top_p,
+                "--top-k",
+                "20",
+                "--min-p",
+                "0.0",
                 "--presence-penalty",
-                "0.5",
+                "1.5",
+                "--repeat-penalty",
+                "1.0",
+                "--jinja",
                 "-ngl",
                 "99",
-                "--no-kv-offload",
+                "--no-mmproj-offload",
                 "-fa",
                 "on",
-                "--jinja",
             ]
         )
-    if is_qwen3_vl_model and cfg.ctx_size > QWEN3_VL_NATIVE_CTX_SIZE:
-        rope_scale = cfg.ctx_size / QWEN3_VL_NATIVE_CTX_SIZE
+    if is_qwen35_9b_model and cfg.ctx_size > QWEN35_9B_NATIVE_CTX_SIZE:
+        rope_scale = cfg.ctx_size / QWEN35_9B_NATIVE_CTX_SIZE
         cmd.extend(
             [
                 "--rope-scaling",
@@ -266,11 +313,11 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                 "--rope-scale",
                 f"{rope_scale:g}",
                 "--yarn-orig-ctx",
-                str(QWEN3_VL_NATIVE_CTX_SIZE),
+                str(QWEN35_9B_NATIVE_CTX_SIZE),
             ]
         )
     cmd.extend(["--parallel", "1", "--n-predict", str(max_predict)])
-    if cfg.ctx_size >= 1048576 and mmproj is not None:
+    if cfg.ctx_size >= 1048576 and mmproj is not None and not is_inkling_model and not is_qwen35_9b_model:
         cmd.append("--no-mmproj-offload")
 
     alias = cfg.alias.strip() or infer_alias(cfg.model_path)
@@ -545,11 +592,12 @@ class SimpleInklingServerApp(tk.Tk):
 
         self.model_var = tk.StringVar(value=default_label)
         self.ctx_var = tk.StringVar(value=format_ctx_option(default_context_size(default_model)))
-        self.kv_var = tk.StringVar(value="q4_0")
+        self.kv_var = tk.StringVar(value=default_kv_type(default_model))
         self.host_var = tk.StringVar(value="0.0.0.0")
         self.port_var = tk.StringVar(value="8081")
         self.alias_var = tk.StringVar(value=infer_alias(default_model))
         self.vision_var = tk.BooleanVar(value=find_companion_mmproj(default_model) is not None)
+        self.thinking_var = tk.BooleanVar(value=DEFAULT_THINKING_ENABLED)
 
         self.hw_var = tk.StringVar(value="Checking GPU / RAM...")
         self.cmd_line_var = tk.StringVar(value="")
@@ -557,6 +605,7 @@ class SimpleInklingServerApp(tk.Tk):
         self._setup_styles()
         self._build_ui()
         self._sync_vision_checkbox()
+        self._sync_thinking_checkbox()
         self._update_cmd_summary()
 
         # Print initial command preview into console
@@ -715,7 +764,15 @@ class SimpleInklingServerApp(tk.Tk):
 
         ttk.Label(ctx_row, text="KV Cache:", style="Field.TLabel").grid(row=0, column=1, padx=(0, 6))
         self.kv_combo = ttk.Combobox(ctx_row, textvariable=self.kv_var, values=KV_OPTIONS, state="readonly", width=7)
-        self.kv_combo.grid(row=0, column=2)
+        self.kv_combo.grid(row=0, column=2, padx=(0, 12))
+
+        self.thinking_chk = ttk.Checkbutton(
+            ctx_row,
+            text="Thinking",
+            variable=self.thinking_var,
+            style="Vision.TCheckbutton",
+        )
+        self.thinking_chk.grid(row=0, column=3)
 
         # Row 2: Host, Port, Alias, Vision toggle
         ttk.Label(card, text="Network:", style="Field.TLabel").grid(row=2, column=0, sticky="w", padx=(0, 10), pady=4)
@@ -744,7 +801,16 @@ class SimpleInklingServerApp(tk.Tk):
             row=3, column=0, columnspan=2, sticky="w", pady=(6, 0)
         )
 
-        for v in (self.model_var, self.ctx_var, self.kv_var, self.host_var, self.port_var, self.alias_var, self.vision_var):
+        for v in (
+            self.model_var,
+            self.ctx_var,
+            self.kv_var,
+            self.host_var,
+            self.port_var,
+            self.alias_var,
+            self.vision_var,
+            self.thinking_var,
+        ):
             v.trace_add("write", lambda *_: self._update_cmd_summary())
 
         # 3. Action Buttons Bar
@@ -802,7 +868,9 @@ class SimpleInklingServerApp(tk.Tk):
         model_path = self._resolve_selected_model()
         self.alias_var.set(infer_alias(model_path))
         self.ctx_var.set(format_ctx_option(default_context_size(model_path)))
+        self.kv_var.set(default_kv_type(model_path))
         self._sync_vision_checkbox()
+        self._sync_thinking_checkbox()
 
     def _sync_vision_checkbox(self) -> None:
         mmproj = find_companion_mmproj(self._resolve_selected_model())
@@ -812,6 +880,13 @@ class SimpleInklingServerApp(tk.Tk):
         else:
             self.vision_chk.configure(text="Vision (no mmproj)", state="disabled")
             self.vision_var.set(False)
+
+    def _sync_thinking_checkbox(self) -> None:
+        if supports_thinking_toggle(self._resolve_selected_model()):
+            self.thinking_chk.configure(state="normal")
+        else:
+            self.thinking_chk.configure(state="disabled")
+            self.thinking_var.set(False)
 
     def _browse_model(self) -> None:
         start_dir = DEFAULT_MODELS_ROOT if DEFAULT_MODELS_ROOT.is_dir() else HOME
@@ -855,8 +930,9 @@ class SimpleInklingServerApp(tk.Tk):
         return ServerConfig(
             model_path=self._resolve_selected_model(),
             use_vision=bool(self.vision_var.get()),
+            enable_thinking=bool(self.thinking_var.get()),
             ctx_size=ctx_size,
-            kv_type=self.kv_var.get().strip() or "q4_0",
+            kv_type=self.kv_var.get().strip() or DEFAULT_KV_TYPE,
             host=self.host_var.get().strip() or "0.0.0.0",
             port=port,
             alias=self.alias_var.get().strip() or infer_alias(self._resolve_selected_model()),
@@ -869,9 +945,12 @@ class SimpleInklingServerApp(tk.Tk):
             return
         short_ctx = format_tokens_short(cfg.ctx_size)
         mm_txt = " + mmproj" if cfg.mmproj_path() else ""
+        think_txt = ""
+        if supports_thinking_toggle(cfg.model_path):
+            think_txt = " thinking=on" if cfg.enable_thinking else " thinking=off"
         self.cmd_line_var.set(
             f"llama-server --model {cfg.model_path.name}{mm_txt} --ctx-size {cfg.ctx_size} ({short_ctx}) "
-            f"-ctk {cfg.kv_type} -ctv {cfg.kv_type} --port {cfg.port}"
+            f"-ctk {cfg.kv_type} -ctv {cfg.kv_type}{think_txt} --port {cfg.port}"
         )
 
     # ------------------------------------------------------------------

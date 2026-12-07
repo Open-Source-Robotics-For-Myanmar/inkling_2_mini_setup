@@ -6,11 +6,11 @@
 
 ## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
 
-- **Dropdown Settings**: `Model` (`Inkling 2 Mini` / `Qwen3 VL 4B Instruct`)၊ `Context Size` (`2K` မှ `1M`)၊ `Max Output` (`2048`–`524288`)၊ `toolCalling` (`true`/`false`)၊ `vision` (`true`/`false`) နှင့် `apiType` (`chat-completions`/`responses`/`messages`) တို့ကို ရွေးချယ်နိုင်သည်။
+- **Dropdown Settings**: `Model` (`Inkling 2 Mini` / `Qwen3.5 9B`)၊ `Context Size` (`2K` မှ `1M`)၊ `Max Output` (`2048`–`524288`)၊ `toolCalling` (`true`/`false`)၊ `vision` (`true`/`false`) နှင့် `apiType` (`chat-completions`/`responses`/`messages`) တို့ကို ရွေးချယ်နိုင်သည်။
 - **Colored Action Buttons**:
   - `▶ Save to VS Code`: `~/.config/Code/User/chatLanguageModels.json` (သို့ ရွေးချယ်ထားသော JSON ဖိုင်) ထဲသို့ config ကို တိုက်ရိုက်သိမ်းပေးသည်။
   - `↻ Check Server`: `GET /v1/models` ကို စစ်ဆေးပြီး server ပေါ် run နေသော model ကို status badge တွင် ပြသသည်။
-  - `↺ Reset Ctx Size`: ရွေးထားသော model ၏ `Context Size` နှင့် `Max Output` ကို မူလ default (`Inkling` `128K`/`64K`၊ `Qwen3-VL` `400K`/`64K`) သို့ ပြန်ချိန်ပေးသည်။
+  - `↺ Reset Ctx Size`: ရွေးထားသော model ၏ `Context Size` နှင့် `Max Output` ကို မူလ default (`Inkling` `200K`/`64K`၊ `Qwen3.5-9B` `256K`/`64K`) သို့ ပြန်ချိန်ပေးသည်။
   - `Copy JSON` / `Preview JSON` / `Clear Log`: JSON config ကူးယူခြင်းနှင့် Log console ရှင်းလင်းခြင်း။
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$

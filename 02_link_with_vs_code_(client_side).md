@@ -1,6 +1,6 @@
 # $\color{#00c853}{\text{VS Code Copilot နှင့် ချိတ်ဆက်ခြင်း}}$
 
-Local `llama.cpp` server (`192.168.1.34:8081`) ပေါ်တွင် run ထားသော `Inkling 2 Mini` နှင့် `Qwen3-VL-4B-Instruct` model များကို VS Code Copilot Chat ၏ Custom Endpoint (BYOK) ဖြင့် ချိတ်ဆက်အသုံးပြုရန်။
+Local `llama.cpp` server (`192.168.1.34:8081`) ပေါ်တွင် run ထားသော `Inkling 2 Mini` နှင့် `Qwen3.5-9B` model များကို VS Code Copilot Chat ၏ Custom Endpoint (BYOK) ဖြင့် ချိတ်ဆက်အသုံးပြုရန်။
 
 ## $\color{red}{\text{၁။ ကြိုတင်စစ်ရန်}}$
 
@@ -12,7 +12,7 @@ VS Code သုံးမည့် စက်မှ server သို့ ချိ�
 curl http://192.168.1.34:8081/v1/models
 ```
 
-လက်ရှိ run နေသော model ၏ alias (`inkling-2-mini` သို့မဟုတ် `qwen3vl-4b-instruct`) ကို JSON response အဖြစ် ပြန်ရရမည်။
+လက်ရှိ run နေသော model ၏ alias (`inkling-2-mini` သို့မဟုတ် `qwen3.5-9b`) ကို JSON response အဖြစ် ပြန်ရရမည်။
 
 ## $\color{red}{\text{၂။ VS Code တွင် Custom Endpoint ဖွင့်ရန်}}$
 
@@ -38,16 +38,16 @@ curl http://192.168.1.34:8081/v1/models
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 65536,
+        "maxInputTokens": 139264,
         "maxOutputTokens": 65536
       },
       {
-        "id": "qwen3vl-4b-instruct",
-        "name": "Qwen3 VL 4B Instruct",
+        "id": "qwen3.5-9b",
+        "name": "Qwen3.5 9B",
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 344064,
+        "maxInputTokens": 196608,
         "maxOutputTokens": 65536
       }
     ]
@@ -56,18 +56,18 @@ curl http://192.168.1.34:8081/v1/models
 ```
 
 - `apiKey`: Local `llama-server` တွင် authentication မလိုသော်လည်း config schema အတွက် `"local"` ထည့်ထားသည်။
-- `id`: `llama-server` ၏ `--alias` (`inkling-2-mini`၊ `qwen3vl-4b-instruct`) နှင့် တိတိကျကျ တူရမည်။
+- `id`: `llama-server` ၏ `--alias` (`inkling-2-mini`၊ `qwen3.5-9b`) နှင့် တိတိကျကျ တူရမည်။
 - `maxInputTokens` / `maxOutputTokens`:
-  - `inkling-2-mini`: Server `--ctx-size 131072` (128K) တွင် thinking + answer တန်းလန်းမရပ်စေရန် output `65536` (`64K`) နှင့် input `65536` (`64K`) ခွဲထားသည် (`65536 + 65536 = 131072`)။
-  - `qwen3vl-4b-instruct`: Server `--ctx-size 409600` (400K) မှ output `65536` (`64K`) ချန်ပြီး input `344064` (`336K`) ထားသည်။ Server ဘက်တွင် `256K` (`262144`) သို့ လျှော့ပါက `maxInputTokens` ကိုလည်း လိုက်လျှော့ပါ (`maxInputTokens + maxOutputTokens <= ctx-size`)။
-- `toolCalling` / `vision`: နှစ်မျိုးလုံး `mmproj` ချိတ်ထားပြီး tool calling (`Qwen3-VL` တွင် `--jinja`) ပါဝင်၍ `true` ထားသည်။
+  - `inkling-2-mini`: Server `--ctx-size 204800` (200K) တွင် thinking + answer တန်းလန်းမရပ်စေရန် output `65536` (`64K`) နှင့် input `139264` (`136K`) ခွဲထားသည် (`139264 + 65536 = 204800`)။
+  - `qwen3.5-9b`: Server native `--ctx-size 262144` (256K) မှ output `65536` (`64K`) ချန်ပြီး input `196608` (`192K`) ထားသည် (`196608 + 65536 = 262144`)။ Server ဘက်တွင် context ပြောင်းပါက `maxInputTokens` ကိုလည်း လိုက်ညှိပါ (`maxInputTokens + maxOutputTokens <= ctx-size`)။
+- `toolCalling` / `vision`: နှစ်မျိုးလုံး `mmproj` ချိတ်ထားပြီး `--jinja` ပါဝင်၍ `true` ထားသည်။
 
 ### $\color{cyan}{\text{Model ရွေးချယ်အသုံးပြုပုံ}}$
 
-Server ဘက်တွင် တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သောကြောင့် VS Code Chat model picker တွင် server ပေါ် လက်ရှိ run နေသော model (`Inkling 2 Mini` သို့မဟုတ် `Qwen3 VL 4B Instruct`) နှင့် ကိုက်ညီသည့် entry ကို ရွေးပါ။
+Server ဘက်တွင် တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သောကြောင့် VS Code Chat model picker တွင် server ပေါ် လက်ရှိ run နေသော model (`Inkling 2 Mini` သို့မဟုတ် `Qwen3.5 9B`) နှင့် ကိုက်ညီသည့် entry ကို ရွေးပါ။
 
-- ရိုးရိုးမေးခွန်းများအတွက် **Ask** mode က prompt prefill ပိုမြန်သည်။
-- File edit နှင့် tool calling အတွက် **Agent** mode ကို သုံးနိုင်ပြီး `--jinja` ပါသော `Qwen3 VL 4B Instruct` က ပိုသင့်တော်သည်။
+- ရိုးရိုးမေးခွန်းများအတွက် **Ask** mode က prompt prefill ပိုမြန်ပြီး `Qwen3.5 9B` တွင် non-thinking (`enable_thinking: false`) ထားသဖြင့် `"hi"` ကဲ့သို့ အဖြေများ ချက်ချင်းပြန်ဖြေသည်။
+- File edit နှင့် tool calling အတွက် **Agent** mode ကို သုံးနိုင်ပြီး `--jinja` နှင့် anti-loop sampling ပါသော `Qwen3.5 9B` က ပိုတည်ငြိမ်ပြီး မြန်သည်။
 
 ## $\color{red}{\text{၄။ စမ်းသပ်ရန်နှင့် ပြဿနာဖြေရှင်းနည်း}}$
 
@@ -77,8 +77,8 @@ VS Code Chat တွင် ရွေးထားသော model ဖြင့် �
 |---|---|
 | ချိတ်ဆက်မရ (`Connection refused` / timeout) | Server run နေမနေနှင့် `--host 0.0.0.0 --port 8081` ဖြစ်မဖြစ် စစ်ပါ (`curl http://192.168.1.34:8081/v1/models`) |
 | Model error သို့မဟုတ် response မထွက် | VS Code config ထဲက `id` နှင့် server တွင် လက်ရှိ run နေသော `--alias` တူမတူ စစ်ပါ |
-| Tool call / file edit မအောင်မြင် | `Qwen3-VL` ကို `--jinja` ဖြင့် run ထားမထားနှင့် `toolCalling: true` စစ်ပါ |
-| Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို `256K` (`262144`) သို့ လျှော့ပြီး JSON ထဲက `maxInputTokens` ကိုပါ လိုက်လျှော့ပါ |
+| Tool call / file edit မအောင်မြင် | `Qwen3.5-9B` ကို `--jinja` ဖြင့် run ထားမထားနှင့် `toolCalling: true` စစ်ပါ |
+| Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို `200K` (`204800`) သို့ လျှော့ပြီး JSON ထဲက `maxInputTokens` ကိုပါ လိုက်လျှော့ပါ |
 | အဖြေတန်းလန်းရပ်သွားခြင်း | Server တွင် `--n-predict -1` ဖြစ်မဖြစ်နှင့် VS Code JSON ထဲက `maxOutputTokens` (`2048` ကဲ့သို့ နည်းမနေရန်) စစ်ပါ |
 
 ## $\color{red}{\text{References}}$
