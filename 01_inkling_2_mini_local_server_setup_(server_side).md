@@ -138,9 +138,20 @@ Qwen3-VL ကို GUI မသုံးဘဲ command line မှ run လို�
 | GPU မသုံး | `export LD_LIBRARY_PATH=...` ပါမပါ စစ် |
 | VRAM အများကြီးကျန် | `--n-gpu-layers` ကို တိုး |
 
-## $\color{red}{\text{၆။ စမ်းသပ်ရန်}}$
+## $\color{red}{\text{၆။ GUI နဲ့စမ်းသပ်ရန်}}$
 
-Terminal အသစ်တွင် (`Qwen3-VL` သုံးပါက JSON ထဲက `model` ကို `qwen3vl-4b-instruct` ပြောင်းပါ):
+Command line အစား [server_app/README.md](server_app/README.md) ရှိ `Local GGUF Model Server` GUI (`server_app/app.py`) ဖြင့် server ကို run ပြီး စမ်းသပ်နိုင်သည်။ (အဆင့် ၅ မှ CLI server run နေပါက အရင်ပိတ်ထားပါ။)
+
+```bash
+cd server_app
+./setup_env.sh   # ပထမအကြိမ် .venv နှင့် dependency များပြင်ဆင်ရန်
+./run.sh --check # ဖိုင်လမ်းကြောင်းနှင့် server status ကြိုစစ်ရန် (optional)
+./run.sh         # GUI ဖွင့်ရန်
+```
+
+1. **Model (.gguf)** dropdown မှ စမ်းလိုသော model (`Inkling-2-Mini-UD-Q4_K_XL.gguf` သို့မဟုတ် `Qwen3VL-4B-Instruct-Q4_K_M.gguf`) ကို ရွေးပါ။ GUI က `Alias`၊ `Context Size` (`128K` / `400K`) နှင့် folder တူရှိ `mmproj` ကို အလိုအလျောက် ချိတ်ပေးမည်။
+2. `KV Cache` (`q4_0`) နှင့် `Port` (`8081`) ကို စစ်ပြီး **▶ Start** ကို နှိပ်ပါ။ Live log ပြီးဆုံး၍ status badge တွင် **● Ready** ပြလာသည်အထိ စောင့်ပါ။
+3. **Open Browser** ခလုတ် (သို့မဟုတ် browser မှ `http://127.0.0.1:8081`) ကို ဖွင့်ပြီး `llama.cpp` web UI မှ စာပို့စမ်းသပ်ပါ။ Terminal မှ စစ်လိုလျှင် (`Qwen3-VL` အတွက် `model` ကို `qwen3vl-4b-instruct` ပြောင်းပါ):
 
 ```bash
 curl http://127.0.0.1:8081/v1/chat/completions \
@@ -148,7 +159,7 @@ curl http://127.0.0.1:8081/v1/chat/completions \
   -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"မင်္ဂလာပါ"}],"max_tokens":128}'
 ```
 
-သို့မဟုတ် browser ဖြင့် `http://127.0.0.1:8080` ဖွင့်ပါ။
+VS Code Copilot နှင့် ဆက်လက်ချိတ်ဆက်ရန် [02_link_with_vs_code.md](02_link_with_vs_code.md) ကို ကြည့်ပါ။
 
 ## $\color{red}{\text{References}}$
 
@@ -158,3 +169,5 @@ curl http://127.0.0.1:8081/v1/chat/completions \
 - [Qwen3-VL-4B-Instruct GGUF](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF)
 - [Qwen3-VL-4B-Instruct model card](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct) — native `256K` context
 - [desktop_specs.md](desktop_specs.md) — စက် specification
+- [server_app/README.md](server_app/README.md) — Local GGUF Model Server GUI app
+- [02_link_with_vs_code.md](02_link_with_vs_code.md) — VS Code Copilot နှင့် ချိတ်ဆက်နည်း
