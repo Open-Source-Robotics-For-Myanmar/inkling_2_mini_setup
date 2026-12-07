@@ -226,11 +226,35 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
     if mmproj is not None:
         cmd.extend(["--mmproj", str(mmproj)])
 
-    cmd.extend(["--ctx-size", str(cfg.ctx_size), "--ubatch-size", "256", "-ctk", cfg.kv_type, "-ctv", cfg.kv_type])
+    cmd.extend(["--ctx-size", str(cfg.ctx_size), "--ubatch-size", "512", "-ctk", cfg.kv_type, "-ctv", cfg.kv_type])
     if is_inkling_model:
-        cmd.extend(["-cmoe", "--moe-cache-mib", "auto", "--reasoning-effort", DEFAULT_REASONING_EFFORT])
+        cmd.extend(
+            [
+                "--jinja",
+                "-ngl",
+                "99",
+                "-cmoe",
+                "--no-op-offload",
+                "--no-mmproj-offload",
+                "-fa",
+                "--reasoning-effort",
+                DEFAULT_REASONING_EFFORT,
+            ]
+        )
     elif is_qwen3_vl_model:
-        cmd.append("--jinja")
+        cmd.extend(
+            [
+                "--repeat-penalty",
+                "1.1",
+                "--presence-penalty",
+                "0.5",
+                "-ngl",
+                "99",
+                "--no-kv-offload",
+                "-fa",
+                "--jinja",
+            ]
+        )
     if is_qwen3_vl_model and cfg.ctx_size > QWEN3_VL_NATIVE_CTX_SIZE:
         rope_scale = cfg.ctx_size / QWEN3_VL_NATIVE_CTX_SIZE
         cmd.extend(

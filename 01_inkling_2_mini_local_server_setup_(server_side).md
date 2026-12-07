@@ -91,12 +91,17 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 ./llama.cpp/llama-server \
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
-  --ctx-size 131072 \
+  --ctx-size 262144 \
   --n-predict -1 \
   --reasoning-effort low \
-  --ubatch-size 256 \
+  --jinja \
+  -ngl 99 \
+  -cmoe \
+  --no-op-offload \
+  --no-mmproj-offload \
+  -fa \
+  --ubatch-size 512 \
   -ctk q4_0 -ctv q4_0 \
-  -cmoe --moe-cache-mib auto \
   --parallel 1 \
   --alias inkling-2-mini \
   --host 0.0.0.0 \
@@ -116,14 +121,19 @@ Qwen3-VL ကို GUI မသုံးဘဲ command line မှ run လို�
 ./llama.cpp/llama-server \
   --model "$HOME/models/Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q4_K_M.gguf" \
   --mmproj "$HOME/models/Qwen3-VL-4B-Instruct-GGUF/mmproj-Qwen3VL-4B-Instruct-F16.gguf" \
-  --ctx-size 409600 \
+  --ctx-size 307200 \
   --n-predict -1 \
-  --ubatch-size 256 \
+  --repeat-penalty 1.1 \
+  --presence-penalty 0.5 \
+  -ngl 99 \
+  --no-kv-offload \
+  -fa \
+  --ubatch-size 512 \
   -ctk q4_0 -ctv q4_0 \
-  --jinja \
   --rope-scaling yarn \
-  --rope-scale 1.5625 \
+  --rope-scale 1.171875 \
   --yarn-orig-ctx 262144 \
+  --jinja \
   --parallel 1 \
   --alias qwen3vl-4b-instruct \
   --host 0.0.0.0 \
