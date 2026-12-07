@@ -26,7 +26,7 @@ DEFAULT_API_KEY = "local"
 DEFAULT_API_TYPE = "chat-completions"
 API_TYPES: tuple[str, ...] = ("chat-completions", "responses", "messages")
 BOOL_OPTIONS: tuple[str, ...] = ("true", "false")
-MAX_OUTPUT_PRESETS: tuple[str, ...] = ("512", "1024", "2048", "4096", "8192", "16384")
+MAX_OUTPUT_PRESETS: tuple[str, ...] = ("2048", "4096", "8192", "16384", "32768", "65536", "131072", "262144", "524288")
 
 CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (2048, "2K (2048)"),
@@ -79,7 +79,7 @@ MODEL_PRESETS: tuple[ModelPreset, ...] = (
         model_id="inkling-2-mini",
         display_name="Inkling 2 Mini",
         default_ctx_size=131072,
-        default_max_output=2048,
+        default_max_output=65536,
         default_tool_calling=True,
         default_vision=True,
     ),
@@ -87,7 +87,7 @@ MODEL_PRESETS: tuple[ModelPreset, ...] = (
         model_id="qwen3vl-4b-instruct",
         display_name="Qwen3 VL 4B Instruct",
         default_ctx_size=409600,
-        default_max_output=8192,
+        default_max_output=65536,
         default_tool_calling=True,
         default_vision=True,
     ),
@@ -120,9 +120,7 @@ class ModelEntryState:
         self.max_output_tokens = self.preset.default_max_output
 
     def max_input_tokens(self) -> int:
-        # Preserve the 8K overhead reserve for 128K Inkling baseline (122880).
-        if self.ctx_size == 131072 and self.max_output_tokens == 2048:
-            return 122880
+        # Keep maxInputTokens + maxOutputTokens within ctx_size so llama-server never rejects or truncates prematurely.
         return max(512, self.ctx_size - self.max_output_tokens)
 
 
@@ -458,6 +456,7 @@ class ClientConfigApp(tk.Tk):
             values=[label for _, label in CTX_PRESETS],
         )
         self.ctx_combo.grid(row=0, column=0, sticky="ew", padx=(0, 12))
+        self.ctx_combo.bind("<<ComboboxSelected>>", self._on_ctx_selected)
 
         ttk.Label(ctx_row, text="Max Output:", style="Field.TLabel").grid(row=0, column=1, padx=(0, 6))
         self.max_out_combo = ttk.Combobox(
@@ -613,6 +612,22 @@ class ClientConfigApp(tk.Tk):
             f"maxOutputTokens={state.max_output_tokens}, toolCalling={str(state.tool_calling).lower()}\n",
             "muted",
         )
+
+    def _on_ctx_selected(self, _event: object = None) -> None:
+        try:
+            ctx = parse_ctx_size(self.ctx_var.get())
+            max_out = int(self.max_out_var.get().strip())
+        except ValueError:
+            return
+        if max_out >= ctx:
+            adjusted = max(512, ctx // 2)
+            self._updating_fields = True
+            try:
+                self.max_out_var.set(str(adjusted))
+            finally:
+                self._updating_fields = False
+            self._sync_widgets_into_state(strict=False)
+            self._update_summary()
 
     def _on_field_edited(self) -> None:
         if self._updating_fields:

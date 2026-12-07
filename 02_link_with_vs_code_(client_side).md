@@ -38,8 +38,8 @@ curl http://192.168.1.34:8081/v1/models
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 122880,
-        "maxOutputTokens": 2048
+        "maxInputTokens": 65536,
+        "maxOutputTokens": 65536
       },
       {
         "id": "qwen3vl-4b-instruct",
@@ -47,8 +47,8 @@ curl http://192.168.1.34:8081/v1/models
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 401408,
-        "maxOutputTokens": 8192
+        "maxInputTokens": 344064,
+        "maxOutputTokens": 65536
       }
     ]
   }
@@ -58,8 +58,8 @@ curl http://192.168.1.34:8081/v1/models
 - `apiKey`: Local `llama-server` တွင် authentication မလိုသော်လည်း config schema အတွက် `"local"` ထည့်ထားသည်။
 - `id`: `llama-server` ၏ `--alias` (`inkling-2-mini`၊ `qwen3vl-4b-instruct`) နှင့် တိတိကျကျ တူရမည်။
 - `maxInputTokens` / `maxOutputTokens`:
-  - `inkling-2-mini`: Server `--ctx-size 131072` (128K) အတွက် input `122880` နှင့် output `2048` (`--n-predict 2048`) ကို ချိန်ထားသည်။
-  - `qwen3vl-4b-instruct`: Server `--ctx-size 409600` (400K) မှ output `8192` (`--n-predict 8192`) ချန်ပြီး input `401408` ထားသည်။ Server ဘက်တွင် `256K` (`262144`) သို့ လျှော့ပါက `maxInputTokens` ကိုလည်း လိုက်လျှော့ပါ။
+  - `inkling-2-mini`: Server `--ctx-size 131072` (128K) တွင် thinking + answer တန်းလန်းမရပ်စေရန် output `65536` (`64K`) နှင့် input `65536` (`64K`) ခွဲထားသည် (`65536 + 65536 = 131072`)။
+  - `qwen3vl-4b-instruct`: Server `--ctx-size 409600` (400K) မှ output `65536` (`64K`) ချန်ပြီး input `344064` (`336K`) ထားသည်။ Server ဘက်တွင် `256K` (`262144`) သို့ လျှော့ပါက `maxInputTokens` ကိုလည်း လိုက်လျှော့ပါ (`maxInputTokens + maxOutputTokens <= ctx-size`)။
 - `toolCalling` / `vision`: နှစ်မျိုးလုံး `mmproj` ချိတ်ထားပြီး tool calling (`Qwen3-VL` တွင် `--jinja`) ပါဝင်၍ `true` ထားသည်။
 
 ### $\color{cyan}{\text{Model ရွေးချယ်အသုံးပြုပုံ}}$
@@ -67,7 +67,7 @@ curl http://192.168.1.34:8081/v1/models
 Server ဘက်တွင် တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သောကြောင့် VS Code Chat model picker တွင် server ပေါ် လက်ရှိ run နေသော model (`Inkling 2 Mini` သို့မဟုတ် `Qwen3 VL 4B Instruct`) နှင့် ကိုက်ညီသည့် entry ကို ရွေးပါ။
 
 - ရိုးရိုးမေးခွန်းများအတွက် **Ask** mode က prompt prefill ပိုမြန်သည်။
-- File edit နှင့် tool calling အတွက် **Agent** mode ကို သုံးနိုင်ပြီး `--jinja` နှင့် `--n-predict 8192` ပါသော `Qwen3 VL 4B Instruct` က ပိုသင့်တော်သည်။
+- File edit နှင့် tool calling အတွက် **Agent** mode ကို သုံးနိုင်ပြီး `--jinja` ပါသော `Qwen3 VL 4B Instruct` က ပိုသင့်တော်သည်။
 
 ## $\color{red}{\text{၄။ စမ်းသပ်ရန်နှင့် ပြဿနာဖြေရှင်းနည်း}}$
 
@@ -79,6 +79,7 @@ VS Code Chat တွင် ရွေးထားသော model ဖြင့် �
 | Model error သို့မဟုတ် response မထွက် | VS Code config ထဲက `id` နှင့် server တွင် လက်ရှိ run နေသော `--alias` တူမတူ စစ်ပါ |
 | Tool call / file edit မအောင်မြင် | `Qwen3-VL` ကို `--jinja` ဖြင့် run ထားမထားနှင့် `toolCalling: true` စစ်ပါ |
 | Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို `256K` (`262144`) သို့ လျှော့ပြီး JSON ထဲက `maxInputTokens` ကိုပါ လိုက်လျှော့ပါ |
+| အဖြေတန်းလန်းရပ်သွားခြင်း | Server တွင် `--n-predict -1` ဖြစ်မဖြစ်နှင့် VS Code JSON ထဲက `maxOutputTokens` (`2048` ကဲ့သို့ နည်းမနေရန်) စစ်ပါ |
 
 ## $\color{red}{\text{References}}$
 

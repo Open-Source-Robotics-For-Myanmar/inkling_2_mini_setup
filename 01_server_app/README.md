@@ -7,7 +7,7 @@
 ## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
 
 - **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည်။ Model ရွေးချယ်မှုအလိုက် server alias နှင့် context default ပြောင်းပေးသည် (Inkling `128K`, Qwen3-VL-4B `400K`)။ Qwen3-VL ရဲ့ `mmproj` ကို folder တူမှာထားပါက Vision အတွက် အလိုအလျောက်ချိတ်ပေးသည်။ Qwen3-VL ၏ native context က `256K` ဖြစ်ပြီး `400K` ကို YaRN scaling ဖြင့်စမ်းသပ်အသုံးပြုသည်; OOM ဖြစ်ပါက context ကိုလျှော့ပါ။
-- **Context Size Dropdown (`2K` မှ `1M`)**: Inkling အတွက် default သည် `128K (131072)` နှင့် `2048` max predict ဖြစ်သည်။ Qwen3-VL-4B အတွက် `400K (409600)`၊ `8192` max predict နဲ့ `--jinja` သုံးပြီး VS Code tool call/file-edit payload ကို ကိုင်တွယ်စေသည်။ နှစ်မျိုးလုံး `q4_0` KV cache ကိုသုံးသည်။ MoE model များတွင် CPU expert weights ကို VRAM ထဲ auto-sized cache လုပ်ရန် `-cmoe --moe-cache-mib auto` သုံးသည် (ဒီ flag ပါသော llama.cpp build လိုအပ်သည်)။
+- **Context Size Dropdown (`2K` မှ `1M`)**: Inkling အတွက် default သည် `128K (131072)` ဖြစ်ပြီး Qwen3-VL-4B အတွက် `400K (409600)` နှင့် `--jinja` သုံးပြီး VS Code tool call/file-edit payload ကို ကိုင်တွယ်စေသည်။ နှစ်မျိုးလုံး `--n-predict -1` (EOS သို့မဟုတ် context ပြည့်သည်အထိ) နှင့် `q4_0` KV cache ကိုသုံးသည်။ MoE model များတွင် CPU expert weights ကို VRAM ထဲ auto-sized cache လုပ်ရန် `-cmoe --moe-cache-mib auto` သုံးသည် (ဒီ flag ပါသော llama.cpp build လိုအပ်သည်)။
 - **ရိုးရှင်းသော ထိန်းချုပ်မှု**: လိုအပ်သော KV Cache (`q8_0` / `q4_0` / `f16`)၊ Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console သာ ပါဝင်သည်။ `--slot-save-path` ကို `~/tools/inkling-llama/slots` အဖြစ် သတ်မှတ်ပြီး မရှိသေးလျှင် အလိုအလျောက် ဖန်တီးပေးသည်။
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$

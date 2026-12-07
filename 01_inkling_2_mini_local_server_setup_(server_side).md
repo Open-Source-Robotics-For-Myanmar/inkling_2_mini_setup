@@ -80,7 +80,7 @@ aria2c -x 16 -s 16 -k 1M -c \
   https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-F16.gguf
 ```
 
-Server GUI ကိုဖွင့်ပြီး **Model (.gguf)** dropdown မှ `Qwen3VL-4B-Instruct-Q4_K_M.gguf` ကိုရွေးပါ။ Folder တူမှာရှိတဲ့ `mmproj` ကို GUI ကအလိုအလျောက်ချိတ်ပြီး alias ကို `qwen3vl-4b-instruct`၊ context ကို `400K` သတ်မှတ်ပေးပါမယ်။ Model ရဲ့ native context က `256K` ဖြစ်ပြီး `400K` အတွက် YaRN `1.5625×` extension သုံးသည်။ Tool calling အတွက် `--jinja` ဖွင့်ပြီး file-edit response ရှည်နိုင်တာကြောင့် Qwen server ကို `--n-predict 8192` သတ်မှတ်ပေးသည်။ Desktop မှာ RAM `64 GB` ရှိလို့ စမ်းနိုင်သော်လည်း `400K` ကို live benchmark မလုပ်ရသေးပါ။ Context အပြည့်နီးပါးကို အသုံးပြုလျှင် KV cache အတွက် system RAM အများအပြားသုံးပြီး generation နှေးနိုင်သလို OOM ဖြစ်နိုင်သည်။ အဲဒီလိုဖြစ်ပါက `256K` သို့ လျှော့ပါ။
+Server GUI ကိုဖွင့်ပြီး **Model (.gguf)** dropdown မှ `Qwen3VL-4B-Instruct-Q4_K_M.gguf` ကိုရွေးပါ။ Folder တူမှာရှိတဲ့ `mmproj` ကို GUI ကအလိုအလျောက်ချိတ်ပြီး alias ကို `qwen3vl-4b-instruct`၊ context ကို `400K` သတ်မှတ်ပေးပါမယ်။ Model ရဲ့ native context က `256K` ဖြစ်ပြီး `400K` အတွက် YaRN `1.5625×` extension သုံးသည်။ Tool calling အတွက် `--jinja` ဖွင့်ပြီး file-edit response ရှည်နိုင်တာကြောင့် Qwen server ကို `--n-predict -1` (EOS သို့မဟုတ် context ပြည့်သည်အထိ generate လုပ်ရန်) သတ်မှတ်ပေးသည်။ Desktop မှာ RAM `64 GB` ရှိလို့ စမ်းနိုင်သော်လည်း `400K` ကို live benchmark မလုပ်ရသေးပါ။ Context အပြည့်နီးပါးကို အသုံးပြုလျှင် KV cache အတွက် system RAM အများအပြားသုံးပြီး generation နှေးနိုင်သလို OOM ဖြစ်နိုင်သည်။ အဲဒီလိုဖြစ်ပါက `256K` သို့ လျှော့ပါ။
 
 ## $\color{red}{\text{၅။ Server စတင်ရန်}}$
 
@@ -92,7 +92,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
   --ctx-size 131072 \
-  --n-predict 2048 \
+  --n-predict -1 \
   --reasoning-effort low \
   --ubatch-size 256 \
   -ctk q4_0 -ctv q4_0 \
@@ -117,7 +117,7 @@ Qwen3-VL ကို GUI မသုံးဘဲ command line မှ run လို�
   --model "$HOME/models/Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q4_K_M.gguf" \
   --mmproj "$HOME/models/Qwen3-VL-4B-Instruct-GGUF/mmproj-Qwen3VL-4B-Instruct-F16.gguf" \
   --ctx-size 409600 \
-  --n-predict 8192 \
+  --n-predict -1 \
   --ubatch-size 256 \
   -ctk q4_0 -ctv q4_0 \
   --jinja \
