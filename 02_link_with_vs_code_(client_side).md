@@ -27,7 +27,7 @@ curl http://192.168.1.34:8081/v1/models
 ```json
 [
   {
-    "name": "Inkling",
+    "name": "Llama.cpp",
     "vendor": "customendpoint",
     "apiKey": "local",
     "apiType": "chat-completions",
