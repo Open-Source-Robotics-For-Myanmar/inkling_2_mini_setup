@@ -237,6 +237,7 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                 "--no-op-offload",
                 "--no-mmproj-offload",
                 "-fa",
+                "on",
                 "--reasoning-effort",
                 DEFAULT_REASONING_EFFORT,
             ]
@@ -252,6 +253,7 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                 "99",
                 "--no-kv-offload",
                 "-fa",
+                "on",
                 "--jinja",
             ]
         )

@@ -99,7 +99,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   -cmoe \
   --no-op-offload \
   --no-mmproj-offload \
-  -fa \
+  -fa on \
   --ubatch-size 512 \
   -ctk q4_0 -ctv q4_0 \
   --parallel 1 \
@@ -127,7 +127,7 @@ Qwen3-VL ကို GUI မသုံးဘဲ command line မှ run လို�
   --presence-penalty 0.5 \
   -ngl 99 \
   --no-kv-offload \
-  -fa \
+  -fa on \
   --ubatch-size 512 \
   -ctk q4_0 -ctv q4_0 \
   --rope-scaling yarn \
