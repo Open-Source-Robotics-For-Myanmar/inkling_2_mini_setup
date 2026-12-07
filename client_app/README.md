@@ -1,0 +1,31 @@
+# $\color{#00c853}{\text{VS Code Copilot Client Config App}}$
+
+`app.py` သည် [server_app/app.py](../server_app/app.py) နှင့် ဒီဇိုင်းတူညီပြီး local `llama.cpp` server (`192.168.1.34:8081`) ကို VS Code Copilot `chatLanguageModels.json` နှင့် ချိတ်ဆက်ရန် Tkinter GUI configurator ဖြစ်သည်။
+
+![VS Code Copilot Client Config](./assets/client_app.png)
+
+## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
+
+- **Dropdown Settings**: `Model` (`Inkling 2 Mini` / `Qwen3 VL 4B Instruct`)၊ `Context Size` (`2K` မှ `1M`)၊ `Max Output` (`512`–`16384`)၊ `toolCalling` (`true`/`false`)၊ `vision` (`true`/`false`) နှင့် `apiType` (`chat-completions`/`responses`/`messages`) တို့ကို ရွေးချယ်နိုင်သည်။
+- **Colored Action Buttons**:
+  - `▶ Save to VS Code`: `~/.config/Code/User/chatLanguageModels.json` (သို့ ရွေးချယ်ထားသော JSON ဖိုင်) ထဲသို့ config ကို တိုက်ရိုက်သိမ်းပေးသည်။
+  - `↻ Check Server`: `GET /v1/models` ကို စစ်ဆေးပြီး server ပေါ် run နေသော model ကို status badge တွင် ပြသသည်။
+  - `↺ Reset Ctx Size`: ရွေးထားသော model ၏ `Context Size` နှင့် `Max Output` ကို မူလ default (`Inkling` `128K`/`2048`၊ `Qwen3-VL` `400K`/`8192`) သို့ ပြန်ချိန်ပေးသည်။
+  - `Copy JSON` / `Preview JSON` / `Clear Log`: JSON config ကူးယူခြင်းနှင့် Log console ရှင်းလင်းခြင်း။
+
+## $\color{red}{\text{အသုံးပြုပုံ}}$
+
+```bash
+cd client_app
+./setup_env.sh   # ပထမအကြိမ် environment နှင့် Tkinter စစ်ရန်
+./run.sh --check # JSON preview နှင့် server status CLI မှ စစ်ရန်
+./run.sh         # GUI ဖွင့်ရန်
+```
+
+Linux တွင် Tkinter မရှိပါက `sudo apt install python3-tk` ဖြင့် install လုပ်ပါ။ `requirements.txt` တွင် third-party PyPI dependency မရှိပါ။
+
+## $\color{red}{\text{References}}$
+
+- [client_app/app.py](app.py) — VS Code Copilot Client Config GUI
+- [../02_link_with_vs_code_(client_side).md](../02_link_with_vs_code_(client_side).md) — VS Code `chatLanguageModels.json` ချိတ်ဆက်နည်း
+- [../server_app/README.md](../server_app/README.md) — Local GGUF Model Server GUI app

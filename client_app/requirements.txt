@@ -1,0 +1,2 @@
+# No third-party Python packages are required.
+# Tkinter is part of the Python standard library; Linux may require python3-tk.
