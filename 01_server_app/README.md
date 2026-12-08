@@ -6,16 +6,16 @@
 
 ## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
 
-- **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည်။ Model ရွေးချယ်မှုအလိုက် server alias၊ context နှင့် KV cache default ပြောင်းပေးသည် (Inkling `200K` / `q8_0`, Qwen3.5-9B `256K` / `q8_0`)။ `mmproj` ကို folder တူမှာထားပါက Vision အတွက် အလိုအလျောက်ချိတ်ပေးပြီး VRAM ချောင်စေရန် `--no-mmproj-offload` သုံးသည်။ Qwen3.5-9B ၏ native context က `256K` ဖြစ်ပြီး `512K`–`1M` ရွေးမှသာ YaRN scaling သုံးသည်။
-- **Context Size Dropdown (`2K` မှ `1M`)**: Inkling အတွက် default သည် `200K (204800)` (`--ubatch-size 256`, `-cmoe --moe-cache-mib auto`, `--reasoning-effort none`, Unsloth sampling & anti-loop `--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --presence-penalty 0.5 --repeat-penalty 1.0`) ဖြစ်ပြီး Qwen3.5-9B အတွက် `256K (262144)` (`--ubatch-size 512`, non-thinking `enable_thinking: false` နှင့် anti-loop sampling `--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 1.5 --repeat-penalty 1.0`) ကိုသုံးသည်။ နှစ်မျိုးလုံး `--jinja` နှင့် `--n-predict -1` သုံးပြီး GPU ပေါ်တင်ရန် `-ngl 99 -fa on` သတ်မှတ်ထားသည်။ KV cache type ကို UI မှ `q8_0`, `q4_0` သို့မဟုတ် `f16` ရွေးနိုင်သည်။
-- **ရိုးရှင်းသော ထိန်းချုပ်မှု**: `KV Cache` (`q8_0` / `q4_0` / `f16`)၊ `Thinking` On/Off toggle (default Off: Inkling `none` / Qwen3.5-9B `enable_thinking: false`၊ On ဖွင့်လျှင် Inkling `low` / Qwen3.5-9B `enable_thinking: true` + `--temp 0.6 --top-p 0.95`)၊ `Vision` toggle၊ `Parallel` (`1`–`4`, default `1`), Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console ပါဝင်သည်။ `--slot-save-path` ကို `~/tools/inkling-llama/slots` အဖြစ် သတ်မှတ်ပြီး မရှိသေးလျှင် အလိုအလျောက် ဖန်တီးပေးသည်။
+- **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည်။ Model ရွေးချယ်မှုအလိုက် server alias၊ context နှင့် KV cache default ပြောင်းပေးသည် (Inkling `200K` / `q8_0`, Ternary Bonsai 2.5 `128K` / `q8_0` (`256K` အထိ တိုးနိုင်), Qwen3-Coder-30B-A3B `128K` / `q8_0` (native `256K`, Yarn ဖြင့် `1M`။ `256K` ကျော်လျှင် `--rope-scaling yarn` အလိုအလျောက်ထည့်ပေးသည်))။ `mmproj` ကို folder တူမှာထားပါက Vision အတွက် အလိုအလျောက်ချိတ်ပေးပြီး VRAM ချောင်စေရန် `--no-mmproj-offload` သုံးသည်။ `mmproj` ဖိုင်သည် `mmproj*.gguf` အမည်ဖြင့်သာ ရှိရမည် (Qwen3-Coder တွင် mmproj မရှိသဖြင့် Vision checkbox အလိုအလျောက် off ဖြစ်သည်)။
+- **Context Size Dropdown (`2K` မှ `1M`)**: Inkling အတွက် default သည် `200K (204800)` (`--ubatch-size 256`, `-cmoe --moe-cache-mib auto`, `--reasoning-effort none`, Unsloth sampling & anti-loop `--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --presence-penalty 0.5 --repeat-penalty 1.0`) ဖြစ်ပြီး Ternary Bonsai 2.5 အတွက် `128K (131072)` (`--ubatch-size 512`, thinking Off ဆိုလျှင် instruct sampling `--temp 0.7 --top-p 0.8 --top-k 20 --presence-penalty 1.5`၊ On ဆိုလျှင် `--temp 1.0 --top-p 0.95 --presence-penalty 0.0`) ကိုသုံးသည်။ Qwen3-Coder-30B-A3B အတွက် `128K (131072)` (`--ubatch-size 512`, `-cmoe --moe-cache-mib auto`, `--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --repeat-penalty 1.05`) ကိုသုံးသည်။ သုံးမျိုးလုံး `--jinja` နှင့် `--n-predict -1` သုံးပြီး GPU ပေါ်တင်ရန် `-ngl 99 -fa on` သတ်မှတ်ထားသည်။ KV cache type ကို UI မှ `q8_0`, `q4_0` သို့မဟုတ် `f16` ရွေးနိုင်သည်။
+- **ရိုးရှင်းသော ထိန်းချုပ်မှု**: `KV Cache` (`q8_0` / `q4_0` / `f16`)၊ `Thinking` On/Off toggle (default Off: Inkling `none` / Bonsai instruct sampling၊ On ဖွင့်လျှင် Inkling `low` / Bonsai thinking sampling `--temp 1.0 --top-p 0.95`။ Qwen3-Coder-Instruct တွင် thinking မပါသဖြင့် toggle ကို disabled ထားသည်)၊ `Vision` toggle၊ `Parallel` (`1`–`4`, default `1`), Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console ပါဝင်သည်။ `--slot-save-path` ကို `~/tools/inkling-llama/slots` အဖြစ် သတ်မှတ်ပြီး မရှိသေးလျှင် အလိုအလျောက် ဖန်တီးပေးသည်။
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$
 
-Qwen ကိုသုံးလိုလျှင် [setup guide](../01_inkling_2_mini_local_server_setup.md) မှာ model ကို `$HOME/models` သို့ download လုပ်ပြီး dropdown ကနေရွေးပါ။ GUI မှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သည်။ VS Code မှာလည်း server ပေါ် လက်ရှိ run နေသော model နဲ့ ကိုက်ညီသည့် model entry ကိုရွေးပါ။
+Model ကို သုံးလိုလျှင် [setup guide](../01_inkling_2_mini_local_server_setup_(server_side).md) မှာ model ကို `$HOME/models` သို့ download လုပ်ပြီး dropdown ကနေရွေးပါ။ Inkling 2 Mini၊ Ternary Bonsai 2.5 27B နှင့် Qwen3-Coder-30B-A3B-Instruct သုံးခုလုံးကို dropdown တွင် ရှာတွေ့ပါမည်။ GUI မှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သည်။ VS Code မှာလည်း server ပေါ် လက်ရှိ run နေသော model နဲ့ ကိုက်ညီသည့် model entry ကိုရွေးပါ။
 
 ```bash
-cd /home/mr_robot/Desktop/Git/inkling_2_mini_setup/server_app
+cd /home/hmue_gyi/Desktop/Git/inkling_2_mini_setup/01_server_app
 ./setup_env.sh   # ပထမအကြိမ် .venv နှင့် requirements.txt စစ်ရန်
 ./run.sh         # GUI ဖွင့်ရန်
 ```
@@ -37,5 +37,6 @@ CLI စစ်ဆေးရန်-
 
 References:
 
-- [../01_inkling_2_mini_local_server_setup.md](../01_inkling_2_mini_local_server_setup.md)
+- [../01_inkling_2_mini_local_server_setup_(server_side).md](../01_inkling_2_mini_local_server_setup_(server_side).md)
+- [../03_recommended_models.md](../03_recommended_models.md)
 - [../To_Learn/01_inkling_2_mini_context_size_test.md](../To_Learn/01_inkling_2_mini_context_size_test.md)

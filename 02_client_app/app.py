@@ -84,12 +84,20 @@ MODEL_PRESETS: tuple[ModelPreset, ...] = (
         default_vision=True,
     ),
     ModelPreset(
-        model_id="qwen3.5-9b",
-        display_name="Qwen3.5 9B",
-        default_ctx_size=262144,
-        default_max_output=65536,
+        model_id="bonsai-2.5-27b",
+        display_name="Ternary Bonsai 2.5 27B",
+        default_ctx_size=131072,
+        default_max_output=49152,
         default_tool_calling=True,
         default_vision=True,
+    ),
+    ModelPreset(
+        model_id="qwen3-coder-30b-a3b",
+        display_name="Qwen3-Coder-30B-A3B",
+        default_ctx_size=131072,
+        default_max_output=65536,
+        default_tool_calling=True,
+        default_vision=False,
     ),
 )
 
