@@ -77,6 +77,7 @@ CTX_PRESETS: tuple[tuple[int, str], ...] = (
 
 KV_OPTIONS: tuple[str, ...] = ("q8_0", "q4_0", "f16")
 HOST_OPTIONS: tuple[str, ...] = ("0.0.0.0", "127.0.0.1")
+PARALLEL_OPTIONS: tuple[str, ...] = ("1", "2", "3", "4")
 
 PALETTE = {
     "bg_main": "#1D2625",
@@ -210,6 +211,7 @@ class ServerConfig:
     max_predict: int | None = None
     host: str = "0.0.0.0"
     port: int = 8081
+    parallel: int = 1
     alias: str = ""
     work_dir: Path = DEFAULT_WORK_DIR
     slot_save_path: Path = DEFAULT_SLOT_SAVE_PATH
@@ -316,7 +318,7 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                 str(QWEN35_9B_NATIVE_CTX_SIZE),
             ]
         )
-    cmd.extend(["--parallel", "1", "--n-predict", str(max_predict)])
+    cmd.extend(["--parallel", str(cfg.parallel), "--n-predict", str(max_predict)])
     if cfg.ctx_size >= 1048576 and mmproj is not None and not is_inkling_model and not is_qwen35_9b_model:
         cmd.append("--no-mmproj-offload")
 
@@ -595,6 +597,7 @@ class SimpleInklingServerApp(tk.Tk):
         self.kv_var = tk.StringVar(value=default_kv_type(default_model))
         self.host_var = tk.StringVar(value="0.0.0.0")
         self.port_var = tk.StringVar(value="8081")
+        self.parallel_var = tk.StringVar(value="1")
         self.alias_var = tk.StringVar(value=infer_alias(default_model))
         self.vision_var = tk.BooleanVar(value=find_companion_mmproj(default_model) is not None)
         self.thinking_var = tk.BooleanVar(value=DEFAULT_THINKING_ENABLED)
@@ -774,6 +777,16 @@ class SimpleInklingServerApp(tk.Tk):
         )
         self.thinking_chk.grid(row=0, column=3)
 
+        ttk.Label(ctx_row, text="Parallel:", style="Field.TLabel").grid(row=0, column=4, padx=(14, 6))
+        self.parallel_combo = ttk.Combobox(
+            ctx_row,
+            textvariable=self.parallel_var,
+            values=PARALLEL_OPTIONS,
+            state="readonly",
+            width=3,
+        )
+        self.parallel_combo.grid(row=0, column=5)
+
         # Row 2: Host, Port, Alias, Vision toggle
         ttk.Label(card, text="Network:", style="Field.TLabel").grid(row=2, column=0, sticky="w", padx=(0, 10), pady=4)
         net_row = ttk.Frame(card, style="Row.TFrame")
@@ -807,6 +820,7 @@ class SimpleInklingServerApp(tk.Tk):
             self.kv_var,
             self.host_var,
             self.port_var,
+            self.parallel_var,
             self.alias_var,
             self.vision_var,
             self.thinking_var,
@@ -920,8 +934,11 @@ class SimpleInklingServerApp(tk.Tk):
         try:
             ctx_size = parse_ctx_size(self.ctx_var.get())
             port = int(self.port_var.get().strip())
+            parallel = int(self.parallel_var.get().strip())
             if not (1 <= port <= 65535):
                 raise ValueError("Port must be between 1 and 65535.")
+            if not (1 <= parallel <= 4):
+                raise ValueError("Parallel must be between 1 and 4.")
         except ValueError as exc:
             if strict:
                 messagebox.showerror("Invalid Input", str(exc), parent=self)
@@ -935,6 +952,7 @@ class SimpleInklingServerApp(tk.Tk):
             kv_type=self.kv_var.get().strip() or DEFAULT_KV_TYPE,
             host=self.host_var.get().strip() or "0.0.0.0",
             port=port,
+            parallel=parallel,
             alias=self.alias_var.get().strip() or infer_alias(self._resolve_selected_model()),
         )
 
@@ -950,7 +968,7 @@ class SimpleInklingServerApp(tk.Tk):
             think_txt = " thinking=on" if cfg.enable_thinking else " thinking=off"
         self.cmd_line_var.set(
             f"llama-server --model {cfg.model_path.name}{mm_txt} --ctx-size {cfg.ctx_size} ({short_ctx}) "
-            f"-ctk {cfg.kv_type} -ctv {cfg.kv_type}{think_txt} --port {cfg.port}"
+            f"-ctk {cfg.kv_type} -ctv {cfg.kv_type}{think_txt} --parallel {cfg.parallel} --port {cfg.port}"
         )
 
     # ------------------------------------------------------------------

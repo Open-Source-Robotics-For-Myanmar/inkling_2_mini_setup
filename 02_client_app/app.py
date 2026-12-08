@@ -288,8 +288,8 @@ def probe_server_models(endpoint: str) -> list[str]:
     return ids
 
 
-def probe_server_token_usage(endpoint: str) -> tuple[int | None, int, int]:
-    """Return (used tokens, total context, active slots) from llama-server /slots."""
+def probe_server_token_usage(endpoint: str) -> tuple[int | None, int, int, bool]:
+    """Return (peak slot usage, one-slot context, active slots, is_estimate)."""
     normalized = endpoint.strip().rstrip("/")
     if normalized.endswith("/v1/chat/completions"):
         base_url = normalized[: -len("/v1/chat/completions")]
@@ -317,41 +317,53 @@ def probe_server_token_usage(endpoint: str) -> tuple[int | None, int, int]:
     if not isinstance(payload, list) or not all(isinstance(slot, dict) for slot in payload):
         raise ValueError("Server returned an invalid /slots response.")
 
-    total_ctx = 0
-    used_tokens = 0
+    slot_contexts: list[int] = []
+    active_usage: list[int] = []
     active_slots = 0
     usage_known = True
+    usage_is_estimate = False
     for slot in payload:
         ctx = slot.get("n_ctx")
-        if isinstance(ctx, int) and ctx > 0:
-            total_ctx += ctx
+        if isinstance(ctx, int) and not isinstance(ctx, bool) and ctx > 0:
+            slot_contexts.append(ctx)
         processing = bool(slot.get("is_processing"))
-        active_slots += int(processing)
+        if not processing:
+            continue
+        active_slots += 1
 
         used = next(
             (slot.get(key) for key in ("n_past", "n_tokens")
-             if isinstance(slot.get(key), int) and slot.get(key) >= 0),
+             if isinstance(slot.get(key), int) and not isinstance(slot.get(key), bool)
+             and slot.get(key) >= 0),
             None,
         )
         if used is None:
-            # Newer llama.cpp versions expose the prompt and generated counts separately.
+            # Some builds expose prompt and generated counts instead of n_past.
             prompt = slot.get("n_prompt_tokens", slot.get("n_prompt_eval"))
             next_token = slot.get("next_token")
             decoded = next_token.get("n_decoded") if isinstance(next_token, dict) else slot.get("n_decoded")
-            if isinstance(prompt, int) and isinstance(decoded, int):
+            if (isinstance(prompt, int) and not isinstance(prompt, bool) and prompt >= 0
+                    and isinstance(decoded, int) and not isinstance(decoded, bool) and decoded >= 0):
                 used = prompt + decoded
-            elif not processing:
-                used = 0
-            else:
-                usage_known = False
+            elif isinstance(decoded, int) and not isinstance(decoded, bool) and decoded >= 0:
+                # Some llama.cpp builds expose only generated-token counts in /slots.
+                # Show that as a lower bound instead of hiding all usage.
+                used = decoded
+                usage_is_estimate = True
         if used is None:
             usage_known = False
         else:
-            used_tokens += used
+            active_usage.append(used)
 
-    if not payload or total_ctx <= 0:
+    if not payload or not slot_contexts:
         raise ValueError("Server /slots did not report context capacity.")
-    return (used_tokens if usage_known else None, total_ctx, active_slots)
+    # Context windows belong to individual slots. Comparing one request to the
+    # sum of all slot capacities under-reports usage when the server is parallel.
+    # Show the busiest active slot, which is the closest match to a single chat's
+    # context window. When idle, show zero against one slot's capacity.
+    one_slot_ctx = max(slot_contexts)
+    used_tokens = max(active_usage, default=0)
+    return (used_tokens if usage_known else None, one_slot_ctx, active_slots, usage_is_estimate)
 
 
 # ---------------------------------------------------------------------------
@@ -876,7 +888,7 @@ class ClientConfigApp(tk.Tk):
         verbose: bool,
         model_ids: list[str] | None = None,
         error: str | None = None,
-        token_usage: tuple[int | None, int, int] | None = None,
+        token_usage: tuple[int | None, int, int, bool] | None = None,
         usage_error: str | None = None,
     ) -> None:
         self._checking = False
@@ -902,7 +914,7 @@ class ClientConfigApp(tk.Tk):
             self.token_usage_detail_var.set(usage_error or "llama-server /slots endpoint ကို မဖတ်နိုင်ပါ။")
             self.token_usage_bar.configure(value=0)
         else:
-            used_tokens, total_ctx, active_slots = token_usage
+            used_tokens, total_ctx, active_slots, usage_is_estimate = token_usage
             if used_tokens is None:
                 self.token_usage_var.set(f"— / {total_ctx:,} tokens")
                 self.token_usage_detail_var.set(
@@ -911,9 +923,12 @@ class ClientConfigApp(tk.Tk):
                 self.token_usage_bar.configure(value=0)
             else:
                 ratio = min(100.0, used_tokens * 100.0 / total_ctx)
-                self.token_usage_var.set(f"{used_tokens:,} / {total_ctx:,} tokens  ({ratio:.1f}%)")
-                state_text = f"အသုံးပြုနေသော slot {active_slots} ခု" if active_slots else "လက်ရှိ request မရှိပါ"
-                self.token_usage_detail_var.set(f"{state_text} · 10 စက္ကန့်တိုင်း update လုပ်သည်။")
+                count_text = f"≥ {used_tokens:,}" if usage_is_estimate else f"{used_tokens:,}"
+                self.token_usage_var.set(f"{count_text} / {total_ctx:,} tokens  ({ratio:.1f}%)")
+                state_text = f"{active_slots} active slots in use" if active_slots else "No active requests"
+                if usage_is_estimate:
+                    state_text += " · Prompt token count unavailable; showing generated-token lower bound."
+                self.token_usage_detail_var.set(f"{state_text} · Updates every 10 seconds.")
                 self.token_usage_bar.configure(value=ratio)
 
         matched = PRESET_BY_ID.get(active_id)
