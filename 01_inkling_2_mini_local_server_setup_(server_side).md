@@ -189,7 +189,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   --presence-penalty 1.5 \
   --repeat-penalty 1.0 \
   --jinja \
-  -ngl 99 \
+  -ngl 45 \
   --no-mmproj-offload \
   -fa on \
   --ubatch-size 512 \
