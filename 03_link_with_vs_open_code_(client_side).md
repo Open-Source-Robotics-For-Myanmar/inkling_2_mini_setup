@@ -60,8 +60,8 @@ Project အတွင်းတွင်သာသုံးလိုလျှင်
             "output": ["text"]
           },
           "limit": {
-            "context": 204800,
-            "input": 139264,
+            "context": 262144,
+            "input": 196608,
             "output": 65536
           }
         },
@@ -74,9 +74,9 @@ Project အတွင်းတွင်သာသုံးလိုလျှင်
             "output": ["text"]
           },
           "limit": {
-            "context": 131072,
-            "input": 81920,
-            "output": 49152
+            "context": 262144,
+            "input": 196608,
+            "output": 65536
           }
         },
         "qwen3-coder-30b-a3b": {
@@ -88,8 +88,8 @@ Project အတွင်းတွင်သာသုံးလိုလျှင်
             "output": ["text"]
           },
           "limit": {
-            "context": 131072,
-            "input": 65536,
+            "context": 262144,
+            "input": 131072,
             "output": 65536
           }
         }
@@ -140,7 +140,7 @@ OpenCode တွင် prompt အနည်းငယ်ပို့ပြီး to
 | Model error သို့မဟုတ် response မထွက် | Config ထဲက `modelID` နှင့် server လက်ရှိ run နေသော `--alias` တူမတူ စစ်ပါ |
 | Tool call / file edit မအောင်မြင် | Server ကို `--jinja` ဖြင့် run ထားမထားနှင့် config ထဲ `capabilities.tools: true` ဖြစ်မဖြစ် စစ်ပါ |
 | Qwen3-Coder တွင် `<\|im_start\|>` များ မြင်ရ | Server ဘက်တွင် `--jinja` ပါမပါနှင့် chat template ကို config မပါဘဲ လက်ခံနိုင်မလုပ်စစ်ပါ |
-| Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို လျှော့ပြီး config ရှိ `limit.context`၊ `limit.input`၊ `limit.output` ကိုပါ လျှော့ပါ |
+| Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို `128K` (`131072`) သို့ လျှော့ပြီး config ရှိ `limit.context`၊ `limit.input`၊ `limit.output` ကိုပါ လျှော့ပါ |
 | အဖြေတန်းလန်းရပ်သွားခြင်း | Server တွင် `--n-predict -1` ဖြစ်မဖြစ်နှင့် `limit.output` များသင့်တော်မတော် စစ်ပါ |
 
 ## $\color{red}{\text{References}}$

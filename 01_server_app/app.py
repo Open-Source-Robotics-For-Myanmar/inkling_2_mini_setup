@@ -49,7 +49,7 @@ DEFAULT_SERVER_BIN = "./llama.cpp/llama-server"
 DEFAULT_MODELS_ROOT = HOME / "models"
 DEFAULT_MODEL_PATH = DEFAULT_MODELS_ROOT / "Inkling-2-Mini-GGUF" / "Inkling-2-Mini-UD-Q4_K_XL.gguf"
 
-DEFAULT_CTX_SIZE = 204800
+DEFAULT_CTX_SIZE = 262144
 DEFAULT_KV_TYPE = "q8_0"
 DEFAULT_MAX_PREDICT = -1
 DEFAULT_THINKING_ENABLED = False
@@ -64,14 +64,14 @@ QWEN35_9B_MAX_PREDICT = -1
 QWEN3_CODER_MODEL_NAME = "qwen3-coder-30b-a3b"
 QWEN3_CODER_MARKER = "qwen3-coder"
 QWEN3_CODER_NATIVE_CTX_SIZE = 262144
-QWEN3_CODER_DEFAULT_CTX_SIZE = 131072
-QWEN3_CODER_DEFAULT_KV_TYPE = "q8_0"
+QWEN3_CODER_DEFAULT_CTX_SIZE = 262144
+QWEN3_CODER_DEFAULT_KV_TYPE = "q4_0"
 QWEN3_CODER_MAX_PREDICT = -1
 
 QWEN36_MODEL_NAME = "qwen3.6-35b-a3b"
 QWEN36_MODEL_MARKER = "qwen3.6"
 QWEN36_NATIVE_CTX_SIZE = 262144
-QWEN36_DEFAULT_CTX_SIZE = 131072
+QWEN36_DEFAULT_CTX_SIZE = 262144
 QWEN36_DEFAULT_KV_TYPE = "q8_0"
 QWEN36_MAX_PREDICT = -1
 
@@ -80,8 +80,7 @@ CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (32768, "32K (32768)"),
     (65536, "64K (65536)"),
     (131072, "128K (131072)"),
-    (204800, "200K (204800) — Default"),
-    (262144, "256K (262144)"),
+    (262144, "256K (262144) — Default"),
     (294912, "288K (294912)"),
     (368640, "360K (368640)"),
     (409600, "400K (409600)"),
@@ -1058,10 +1057,12 @@ class SimpleInklingServerApp(tk.Tk):
             ctx = parse_ctx_size(self.ctx_var.get())
         except ValueError:
             return
-        # Helpful automatic KV adjustment for 512K / 1M on 12 GB VRAM
+        # Helpful automatic KV adjustment for 512K / 1M on 12 GB VRAM.
+        # Qwen3-Coder keeps its q4_0 default (its 48 layers are all full attention).
+        is_qwen3_coder = is_qwen3_coder_model(self._resolve_selected_model())
         if ctx >= 524288 and self.kv_var.get() == "q8_0":
             self.kv_var.set("q4_0")
-        elif ctx > 131072 and ctx <= 294912 and self.kv_var.get() == "q4_0":
+        elif ctx < 524288 and self.kv_var.get() == "q4_0" and not is_qwen3_coder:
             self.kv_var.set("q8_0")
 
     def _read_config(self, strict: bool = True) -> ServerConfig | None:

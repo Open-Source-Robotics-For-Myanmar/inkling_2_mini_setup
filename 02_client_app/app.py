@@ -33,8 +33,7 @@ CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (32768, "32K (32768)"),
     (65536, "64K (65536)"),
     (131072, "128K (131072)"),
-    (204800, "200K (204800) — Default"),
-    (262144, "256K (262144)"),
+    (262144, "256K (262144) — Default"),
     (294912, "288K (294912)"),
     (368640, "360K (368640)"),
     (409600, "400K (409600)"),
@@ -78,7 +77,7 @@ MODEL_PRESETS: tuple[ModelPreset, ...] = (
     ModelPreset(
         model_id="inkling-2-mini",
         display_name="Inkling 2 Mini",
-        default_ctx_size=204800,
+        default_ctx_size=262144,
         default_max_output=65536,
         default_tool_calling=True,
         default_vision=True,
@@ -86,15 +85,15 @@ MODEL_PRESETS: tuple[ModelPreset, ...] = (
     ModelPreset(
         model_id="qwen3.6-35b-a3b",
         display_name="Qwen3.6-35B-A3B",
-        default_ctx_size=131072,
-        default_max_output=49152,
+        default_ctx_size=262144,
+        default_max_output=65536,
         default_tool_calling=True,
         default_vision=True,
     ),
     ModelPreset(
         model_id="qwen3-coder-30b-a3b",
         display_name="Qwen3-Coder-30B-A3B",
-        default_ctx_size=131072,
+        default_ctx_size=262144,
         default_max_output=65536,
         default_tool_calling=True,
         default_vision=False,
@@ -169,7 +168,7 @@ def parse_ctx_size(raw: str | int) -> int:
             else:
                 digits = re.match(r"^(\d+)", text)
                 if not digits:
-                    raise ValueError(f"Invalid context size: {raw!r} (e.g. 200K, 256K, or 262144)")
+                    raise ValueError(f"Invalid context size: {raw!r} (e.g. 128K, 256K, or 262144)")
                 value = int(digits.group(1))
 
     if not (512 <= value <= 1048576):

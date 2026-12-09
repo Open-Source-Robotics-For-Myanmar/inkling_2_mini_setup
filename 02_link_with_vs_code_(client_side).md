@@ -38,7 +38,7 @@ curl http://192.168.1.34:8081/v1/models
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 139264,
+        "maxInputTokens": 196608,
         "maxOutputTokens": 65536
       },
       {
@@ -47,8 +47,8 @@ curl http://192.168.1.34:8081/v1/models
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": true,
-        "maxInputTokens": 81920,
-        "maxOutputTokens": 49152
+        "maxInputTokens": 196608,
+        "maxOutputTokens": 65536
       },
       {
         "id": "qwen3-coder-30b-a3b",
@@ -56,7 +56,7 @@ curl http://192.168.1.34:8081/v1/models
         "url": "http://192.168.1.34:8081/v1/chat/completions",
         "toolCalling": true,
         "vision": false,
-        "maxInputTokens": 65536,
+        "maxInputTokens": 131072,
         "maxOutputTokens": 65536
       }
     ]
@@ -67,9 +67,9 @@ curl http://192.168.1.34:8081/v1/models
 - `apiKey`: Local `llama-server` တွင် authentication မလိုသော်လည်း config schema အတွက် `"local"` ထည့်ထားသည်။
 - `id`: `llama-server` ၏ `--alias` (`inkling-2-mini`၊ `qwen3.6-35b-a3b`၊ `qwen3-coder-30b-a3b`) နှင့် တိတိကျကျ တူရမည်။
 - `maxInputTokens` / `maxOutputTokens`:
-  - `inkling-2-mini`: Server `--ctx-size 204800` (200K) တွင် thinking + answer တန်းလန်းမရပ်စေရန် output `65536` (`64K`) နှင့် input `139264` (`136K`) ခွဲထားသည် (`139264 + 65536 = 204800`)။
-  - `qwen3.6-35b-a3b`: Server `--ctx-size 131072` (128K) တွင် thinking + answer မရပ်စေရန် output `49152` (`48K`) ချန်ပြီး input `81920` (`80K`) ထားသည် (`81920 + 49152 = 131072`)။ `256K` (262144) သုံးလျှင် output `65536`၊ input `196608`။
-  - `qwen3-coder-30b-a3b`: Server `--ctx-size 131072` (128K) တွင် input `65536` (`64K`) နှင့် output `65536` (`64K`) ခွဲထားသည် (`65536 + 65536 = 131072`)။ Server တွင် `256K` (262144) သို့မဟုတ် `512K` (Yarn) သုံးလျှင် input ကို `196608` သို့မဟုတ် `393216` အထိ တိုးနိုင်သည်။
+  - `inkling-2-mini`: Server `--ctx-size 262144` (256K) တွင် thinking + answer တန်းလန်းမရပ်စေရန် output `65536` (`64K`) နှင့် input `196608` (`192K`) ခွဲထားသည် (`196608 + 65536 = 262144`)။
+  - `qwen3.6-35b-a3b`: Server `--ctx-size 262144` (256K) တွင် thinking + answer မရပ်စေရန် output `65536` (`64K`) ချန်ပြီး input `196608` (`192K`) ထားသည် (`196608 + 65536 = 262144`)။
+  - `qwen3-coder-30b-a3b`: Server `--ctx-size 262144` (256K) တွင် JSON default ကို input `131072` (`128K`) နှင့် output `65536` (`64K`) ထားသည် (`196608 <= 262144`)။ KV cache ကို `q4_0` ထားသဖြင့် VRAM ပိုသက်သာသည်။ `512K` (Yarn) သုံးလျှင် input ကို `393216` အထိ တိုးနိုင်သည်။
 - `toolCalling` / `vision`: `--jinja` ပါဝင်၍ tool calling အတွက် `true` ထားသည်။ `vision` ကို mmproj ရှိတဲ့ Inkling နှင့် Qwen3.6 တွင်သာ `true` ထားပြီး၊ `qwen3-coder-30b-a3b` တွင် mmproj မပါသဖြင့် `false` ဖြစ်သည် (`true` ထားလျှင် image input ပို့ပေမဲ့ server က လက်ခံမည်မဟုတ်ပါ)။
 
 ### $\color{cyan}{\text{Model ရွေးချယ်အသုံးပြုပုံ}}$
@@ -90,7 +90,7 @@ VS Code Chat တွင် ရွေးထားသော model ဖြင့် �
 | Model error သို့မဟုတ် response မထွက် | VS Code config ထဲက `id` နှင့် server တွင် လက်ရှိ run နေသော `--alias` တူမတူ စစ်ပါ |
 | Tool call / file edit မအောင်မြင် | `Qwen3.6-35B-A3B` / `Qwen3-Coder` ကို `--jinja` ဖြင့် run ထားမထားနှင့် `toolCalling: true` စစ်ပါ |
 | Qwen3-Coder တွင် `<\|im_start\|>` များ မြင်ရ | Server ဘက်တွင် `--jinja` ပါမပါ စစ် (chat template မပါလျှင် `--chat-template-file` လိုအပ်) |
-| Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို `200K` (`204800`) သို့ လျှော့ပြီး JSON ထဲက `maxInputTokens` ကိုပါ လိုက်လျှော့ပါ |
+| Context ကြီး၍ နှေးခြင်း သို့မဟုတ် OOM | Server `--ctx-size` ကို `128K` (`131072`) သို့ လျှော့ပြီး JSON ထဲက `maxInputTokens` / `maxOutputTokens` ကိုပါ လိုက်လျှော့ပါ |
 | အဖြေတန်းလန်းရပ်သွားခြင်း | Server တွင် `--n-predict -1` ဖြစ်မဖြစ်နှင့် VS Code JSON ထဲက `maxOutputTokens` (`2048` ကဲ့သို့ နည်းမနေရန်) စစ်ပါ |
 
 ## $\color{red}{\text{References}}$

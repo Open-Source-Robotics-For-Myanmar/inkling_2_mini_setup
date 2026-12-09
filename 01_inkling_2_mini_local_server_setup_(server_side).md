@@ -105,7 +105,7 @@ aria2c -x 16 -s 16 -k 1M -c \
 ls -lh
 ```
 
-GUI မှာ dropdown ကနေ `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` ကို ရွေးပါ။ alias ကို `qwen3.6-35b-a3b`၊ context ကို `131072` (`128K`) သို့မဟုတ် အများဆုံး `262144` (`256K`) နှင့် KV cache ကို `q8_0` သတ်မှတ်ပါ။ Thinking toggle Off ဆိုလျှင် instruct sampling (`--temp 0.7 --top-p 0.8 --top-k 20 --presence-penalty 1.5`)၊ On ဆိုလျှင် thinking sampling (`--temp 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5`) ကို GUI က `--chat-template-kwargs '{"enable_thinking": true/false}'` နှင့်အတူ အလိုအလျောက် ရွေးပေးသည်။ `min_p` default `0.05` မကျပ်စေရန် `--min-p 0.0`၊ tool calling အတွက် `--jinja`၊ file-edit response အတွက် `--n-predict -1` နှင့် VRAM ချောင်စေရန် `--no-mmproj-offload` ထည့်ထားသည်။
+GUI မှာ dropdown ကနေ `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` ကို ရွေးပါ။ alias ကို `qwen3.6-35b-a3b`၊ context ကို `262144` (`256K`) နှင့် KV cache ကို `q8_0` သတ်မှတ်ပါ။ Thinking toggle Off ဆိုလျှင် instruct sampling (`--temp 0.7 --top-p 0.8 --top-k 20 --presence-penalty 1.5`)၊ On ဆိုလျှင် thinking sampling (`--temp 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5`) ကို GUI က `--chat-template-kwargs '{"enable_thinking": true/false}'` နှင့်အတူ အလိုအလျောက် ရွေးပေးသည်။ `min_p` default `0.05` မကျပ်စေရန် `--min-p 0.0`၊ tool calling အတွက် `--jinja`၊ file-edit response အတွက် `--n-predict -1` နှင့် VRAM ချောင်စေရန် `--no-mmproj-offload` ထည့်ထားသည်။
 
 > ⚠️ Qwen3.6 သည် **thinking ပါသော model** ဖြစ်သည်။ `--n-predict` ကို `256` ကဲ့သို့ သေးသေးထားလျှင် thinking အလယ်တွင် ရပ်သွားပြီး အဖြေမထွက်ပါ။ Thinking Off လုပ်လိုလျှင် `--chat-template-kwargs '{"enable_thinking": false}'` ကို သုံးပါ။
 
@@ -152,7 +152,7 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 ./llama.cpp/llama-server \
   --model "$HOME/models/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_XL.gguf" \
   --mmproj "$HOME/models/Inkling-2-Mini-GGUF/mmproj-F16.gguf" \
-  --ctx-size 204800 \
+  --ctx-size 262144 \
   --n-predict -1 \
   --reasoning-effort none \
   --temp 1.0 \
@@ -183,14 +183,14 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 ### $\color{cyan}{\text{၅.၂ Qwen3.6-35B-A3B}}$
 
-**Qwen3.6-35B-A3B** ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (MoE ဖြစ်၍ `-cmoe --moe-cache-mib auto` လိုပါသည်; `--ubatch-size 512` နှင့် context `128K` ကို VRAM ဆံ့ဆံ့ထားသည်)။
+**Qwen3.6-35B-A3B** ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (MoE ဖြစ်၍ `-cmoe --moe-cache-mib auto` လိုပါသည်; `--ubatch-size 512` နှင့် context `256K` ကို VRAM ဆံ့ဆံ့ထားသည်)။
 
 ```bash
 ./llama.cpp/llama-server \
   --model "$HOME/models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-IQ3_S.gguf" \
   --mmproj "$HOME/models/Qwen3.6-35B-A3B-GGUF/mmproj-F16.gguf" \
   --chat-template-kwargs '{"enable_thinking": false}' \
-  --ctx-size 131072 \
+  --ctx-size 262144 \
   --n-predict -1 \
   --temp 0.7 \
   --top-p 0.8 \
@@ -221,12 +221,14 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 ### $\color{cyan}{\text{၅.၃ Qwen3-Coder-30B-A3B-Instruct}}$
 
-Qwen3-Coder သည် MoE ဖြစ်လို့ Inkling လိုပဲ `-cmoe --moe-cache-mib auto` ကို သုံးသည် (expert weights ကို RAM ထဲ၊ မကြာခဏသုံးသော expert များကို VRAM cache)။ `--ubatch-size 512` နှင့် context `128K` (`131072`) ကို default ထားသည်။ Vision မပါသဖြင့် `--mmproj` မလိုပါ။
+Qwen3-Coder သည် MoE ဖြစ်လို့ Inkling လိုပဲ `-cmoe --moe-cache-mib auto` ကို သုံးသည် (expert weights ကို RAM ထဲ၊ မကြာခဏသုံးသော expert များကို VRAM cache)။ `--ubatch-size 512` နှင့် context `256K` (`262144`) ကို default ထားသည်။ Vision မပါသဖြင့် `--mmproj` မလိုပါ။
+
+> ⚠️ Qwen3-Coder သည် layer **48 ခုလုံး full attention** (sliding window မပါ) ဖြစ်လို့ `256K` တွင် KV cache က `q8_0` ဆိုရင် `~12 GiB` ရှိပြီး 12 GB VRAM ထဲ မဆံ့ပါ။ ဒါကြောင့် ဒီ command တွင် `-ctk q4_0 -ctv q4_0` (`~6 GiB`) ကို သုံးထားသည်။ VRAM မဆံ့သေးလျှင် `-ngl` ကို လျှော့ပြီး KV ကို CPU ဖက်သို့ ရွှေ့ပါ။
 
 ```bash
 ./llama.cpp/llama-server \
   --model "$HOME/models/Qwen3-Coder-30B-A3B-Instruct-GGUF/Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf" \
-  --ctx-size 131072 \
+  --ctx-size 262144 \
   --n-predict -1 \
   --temp 0.7 \
   --top-p 0.8 \
@@ -239,7 +241,7 @@ Qwen3-Coder သည် MoE ဖြစ်လို့ Inkling လိုပဲ `-cmo
   --no-mmproj-offload \
   -fa on \
   --ubatch-size 512 \
-  -ctk q8_0 -ctv q8_0 \
+  -ctk q4_0 -ctv q4_0 \
   --parallel 1 \
   --alias qwen3-coder-30b-a3b \
   --host 0.0.0.0 \
@@ -261,7 +263,7 @@ Qwen3-Coder သည် MoE ဖြစ်လို့ Inkling လိုပဲ `-cmo
 | Model load မအောင်မြင် | `--ctx-size 2048` |
 | GPU မသုံး | `export LD_LIBRARY_PATH=...` ပါမပါ စစ် |
 | VRAM အများကြီးကျန် | `--n-gpu-layers` ကို တိုး |
-| Qwen3-Coder `CUDA out of memory` | `UD-Q2_K_XL`/`UD-IQ2_XXS` သို့ပြောင်း၊ `--ctx-size 131072` သို့မဟုတ် လျှော့၊ `-ctk q4_0 -ctv q4_0` |
+| Qwen3-Coder `CUDA out of memory` | `UD-Q2_K_XL`/`UD-IQ2_XXS` သို့ပြောင်း၊ `-ctk q4_0 -ctv q4_0` သုံး (ဒါကို default ထားပြီးသား)၊ `--ctx-size 131072` သို့မဟုတ် လျှော့၊ သို့မဟုတ် `-ngl` ကို လျှော့၍ KV ကို CPU ဖက်သို့ ရွှေ့ |
 | Qwen3-Coder `<\|im_start\|>` များ ထွက်လာ | `--jinja` ပါမပါ စစ် (build တွင် chat template မပါလျှင် Qwen3-Coder template ကို `--chat-template-file` ဖြင့် ပေးရမည်) |
 
 ## $\color{red}{\text{၆။ GUI နဲ့စမ်းသပ်ရန်}}$
@@ -275,8 +277,8 @@ cd 01_server_app
 ./run.sh         # GUI ဖွင့်ရန်
 ```
 
-1. **Model (.gguf)** dropdown မှ စမ်းလိုသော model (`Inkling-2-Mini-UD-Q4_K_XL.gguf`၊ `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` သို့မဟုတ် `Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf`) ကို ရွေးပါ။ GUI က `Alias` (`inkling-2-mini` / `qwen3.6-35b-a3b` / `qwen3-coder-30b-a3b`) `Context Size` (`200K` / `128K` / `128K`) နှင့် folder တူရှိ `mmproj*.gguf` ကို အလိုအလျောက် ချိတ်ပေးမည် (Qwen3.6 နှင့် Inkling တွင် `mmproj` ရှိ၍ Vision checkbox On ဖြစ်ပြီး Thinking toggle လည်း ဖွင့်နိုင်သည်။ Qwen3-Coder တွင် `mmproj` မရှိလျှင် Vision checkbox အလိုအလျောက် Off ဖြစ်ပြီး Thinking checkbox လည်း disabled ဖြစ်သည်)။
-2. `KV Cache` (`q8_0`) နှင့် `Port` (`8081`) ကို စစ်ပြီး **▶ Start** ကို နှိပ်ပါ။ Live log ပြီးဆုံး၍ status badge တွင် **● Ready** ပြလာသည်အထိ စောင့်ပါ။
+1. **Model (.gguf)** dropdown မှ စမ်းလိုသော model (`Inkling-2-Mini-UD-Q4_K_XL.gguf`၊ `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` သို့မဟုတ် `Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf`) ကို ရွေးပါ။ GUI က `Alias` (`inkling-2-mini` / `qwen3.6-35b-a3b` / `qwen3-coder-30b-a3b`)、`Context Size` (`256K` / `256K` / `256K`)、`KV Cache` (Inkling / Qwen3.6 → `q8_0`၊ Qwen3-Coder → `q4_0`) နှင့် folder တူရှိ `mmproj*.gguf` ကို အလိုအလျောက် ချိတ်ပေးမည် (Qwen3.6 နှင့် Inkling တွင် `mmproj` ရှိ၍ Vision checkbox On ဖြစ်ပြီး Thinking toggle လည်း ဖွင့်နိုင်သည်။ Qwen3-Coder တွင် `mmproj` မရှိလျှင် Vision checkbox အလိုအလျောက် Off ဖြစ်ပြီး Thinking checkbox လည်း disabled ဖြစ်သည်)။
+2. `KV Cache` (Inkling / Qwen3.6 → `q8_0`၊ Qwen3-Coder → `q4_0`) နှင့် `Port` (`8081`) ကို စစ်ပြီး **▶ Start** ကို နှိပ်ပါ။ Live log ပြီးဆုံး၍ status badge တွင် **● Ready** ပြလာသည်အထိ စောင့်ပါ။
 3. **Open Browser** ခလုတ် (သို့မဟုတ် browser မှ `http://127.0.0.1:8081`) ကို ဖွင့်ပြီး `llama.cpp` web UI မှ စာပို့စမ်းသပ်ပါ။ Terminal မှ စစ်လိုလျှင် (`model` ကို လက်ရှိ run နေသော alias ဖြင့် ပြောင်းပါ — `inkling-2-mini`၊ `qwen3.6-35b-a3b` သို့မဟုတ် `qwen3-coder-30b-a3b`):
 
 ```bash

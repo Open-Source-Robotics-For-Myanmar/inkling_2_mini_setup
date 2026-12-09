@@ -10,7 +10,7 @@
 - **Colored Action Buttons**:
   - `▶ Save to VS Code`: `~/.config/Code/User/chatLanguageModels.json` (သို့ ရွေးချယ်ထားသော JSON ဖိုင်) ထဲသို့ config ကို တိုက်ရိုက်သိမ်းပေးသည်။
   - `↻ Check Server`: `GET /v1/models` ကို စစ်ဆေးပြီး server ပေါ် run နေသော model ကို status badge တွင် ပြသသည်။
-  - `↺ Reset Ctx Size`: ရွေးထားသော model ၏ `Context Size` နှင့် `Max Output` ကို မူလ default (`Inkling` `200K`/`64K`၊ `Qwen3.6` `128K`/`48K`၊ `Qwen3-Coder` `128K`/`64K`) သို့ ပြန်ချိန်ပေးသည်။
+  - `↺ Reset Ctx Size`: ရွေးထားသော model ၏ `Context Size` နှင့် `Max Output` ကို မူလ default (`Inkling` `256K`/`64K`၊ `Qwen3.6` `256K`/`64K`၊ `Qwen3-Coder` `256K`/`64K`) သို့ ပြန်ချိန်ပေးသည်။
   - `Copy JSON` / `Preview JSON` / `Clear Log`: JSON config ကူးယူခြင်းနှင့် Log console ရှင်းလင်းခြင်း။
 - **Context Token Usage**: `llama-server /slots` မှ active slot များထဲ usage အများဆုံးရှိသော slot ကို ၎င်း၏ context capacity နှင့် နှိုင်းပြီး progress bar ပြသည်။ Server က prompt token count မပေးလျှင် generated token အရေအတွက်ကို lower bound အဖြစ် `≥` ဖြင့်ပြသည်။ Idle ဖြစ်ချိန်တွင် `0` ပြသည်။ 10 စက္ကန့်တိုင်း update လုပ်သည်။ `/slots` မရနိုင်သော server တွင် usage မပြနိုင်ပါ။
 
