@@ -55,12 +55,6 @@ DEFAULT_MAX_PREDICT = -1
 DEFAULT_THINKING_ENABLED = False
 DEFAULT_REASONING_EFFORT_ON = "low"
 DEFAULT_REASONING_EFFORT_OFF = "none"
-QWEN35_9B_MODEL_NAME = "qwen3.5-9b"
-QWEN35_9B_NATIVE_CTX_SIZE = 262144
-QWEN35_9B_DEFAULT_CTX_SIZE = 262144
-QWEN35_9B_DEFAULT_KV_TYPE = "q8_0"
-QWEN35_9B_MAX_PREDICT = -1
-
 QWEN3_CODER_MODEL_NAME = "qwen3-coder-30b-a3b"
 QWEN3_CODER_MARKER = "qwen3-coder"
 QWEN3_CODER_NATIVE_CTX_SIZE = 262144
@@ -191,8 +185,6 @@ def infer_alias(model_path: Path) -> str:
     lower_full = str(model_path).lower()
     if "inkling-2-mini" in lower_full:
         return "inkling-2-mini"
-    if QWEN35_9B_MODEL_NAME in lower_full:
-        return QWEN35_9B_MODEL_NAME
     if is_qwen3_coder_model(model_path):
         return QWEN3_CODER_MODEL_NAME
     if is_qwen36_model(model_path):
@@ -202,8 +194,6 @@ def infer_alias(model_path: Path) -> str:
 
 
 def default_context_size(model_path: Path) -> int:
-    if QWEN35_9B_MODEL_NAME in model_path.name.lower():
-        return QWEN35_9B_DEFAULT_CTX_SIZE
     if is_qwen3_coder_model(model_path):
         return QWEN3_CODER_DEFAULT_CTX_SIZE
     if is_qwen36_model(model_path):
@@ -212,8 +202,6 @@ def default_context_size(model_path: Path) -> int:
 
 
 def default_kv_type(model_path: Path) -> str:
-    if QWEN35_9B_MODEL_NAME in model_path.name.lower():
-        return QWEN35_9B_DEFAULT_KV_TYPE
     if is_qwen3_coder_model(model_path):
         return QWEN3_CODER_DEFAULT_KV_TYPE
     if is_qwen36_model(model_path):
@@ -227,7 +215,7 @@ def supports_thinking_toggle(model_path: Path) -> bool:
     if is_qwen3_coder_model(model_path):
         # Qwen3-Coder-Instruct is non-thinking only; no toggle for it.
         return False
-    return "inkling-2-mini" in full_lower or QWEN35_9B_MODEL_NAME in name_lower or is_qwen36_model(model_path)
+    return "inkling-2-mini" in full_lower or is_qwen36_model(model_path)
 
 
 def format_model_label(path: Path) -> str:
@@ -275,14 +263,11 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
         str(cfg.model_path),
     ]
     is_inkling_model = "inkling-2-mini" in str(cfg.model_path).lower()
-    is_qwen35_9b_model = QWEN35_9B_MODEL_NAME in cfg.model_path.name.lower()
     is_qwen3_coder = is_qwen3_coder_model(cfg.model_path)
     is_qwen36 = is_qwen36_model(cfg.model_path)
     max_predict = cfg.max_predict
     if max_predict is None:
-        if is_qwen35_9b_model:
-            max_predict = QWEN35_9B_MAX_PREDICT
-        elif is_qwen3_coder:
+        if is_qwen3_coder:
             max_predict = QWEN3_CODER_MAX_PREDICT
         else:
             max_predict = DEFAULT_MAX_PREDICT
@@ -316,34 +301,6 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                 "-cmoe",
                 "--moe-cache-mib",
                 "auto",
-                "--no-mmproj-offload",
-                "-fa",
-                "on",
-            ]
-        )
-    elif is_qwen35_9b_model:
-        thinking_kwargs = '{"enable_thinking": true}' if cfg.enable_thinking else '{"enable_thinking": false}'
-        qwen_temp = "0.6" if cfg.enable_thinking else "0.7"
-        qwen_top_p = "0.95" if cfg.enable_thinking else "0.8"
-        cmd.extend(
-            [
-                "--chat-template-kwargs",
-                thinking_kwargs,
-                "--temp",
-                qwen_temp,
-                "--top-p",
-                qwen_top_p,
-                "--top-k",
-                "20",
-                "--min-p",
-                "0.0",
-                "--presence-penalty",
-                "1.5",
-                "--repeat-penalty",
-                "1.0",
-                "--jinja",
-                "-ngl",
-                "99",
                 "--no-mmproj-offload",
                 "-fa",
                 "on",
@@ -432,24 +389,11 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                     str(QWEN36_NATIVE_CTX_SIZE),
                 ]
             )
-    if is_qwen35_9b_model and cfg.ctx_size > QWEN35_9B_NATIVE_CTX_SIZE:
-        rope_scale = cfg.ctx_size / QWEN35_9B_NATIVE_CTX_SIZE
-        cmd.extend(
-            [
-                "--rope-scaling",
-                "yarn",
-                "--rope-scale",
-                f"{rope_scale:g}",
-                "--yarn-orig-ctx",
-                str(QWEN35_9B_NATIVE_CTX_SIZE),
-            ]
-        )
     cmd.extend(["--parallel", str(cfg.parallel), "--n-predict", str(max_predict)])
     if (
         cfg.ctx_size >= 1048576
         and mmproj is not None
         and not is_inkling_model
-        and not is_qwen35_9b_model
         and not is_qwen3_coder
         and not is_qwen36
     ):

@@ -12,7 +12,7 @@
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$
 
-Model ကို သုံးလိုလျှင် [setup guide](../01_inkling_2_mini_local_server_setup_(server_side).md) မှာ model ကို `$HOME/models` သို့ download လုပ်ပြီး dropdown ကနေရွေးပါ။ Inkling 2 Mini၊ Qwen3.6-35B-A3B နှင့် Qwen3-Coder-30B-A3B-Instruct သုံးခုလုံးကို dropdown တွင် ရှာတွေ့ပါမည်။ GUI မှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သည်။ VS Code မှာလည်း server ပေါ် လက်ရှိ run နေသော model နဲ့ ကိုက်ညီသည့် model entry ကိုရွေးပါ။
+Model ကို သုံးလိုလျှင် [setup guide](../README/01_inkling_2_mini_local_server_setup_(server_side).md) မှာ model ကို `$HOME/models` သို့ download လုပ်ပြီး dropdown ကနေရွေးပါ။ Inkling 2 Mini၊ Qwen3.6-35B-A3B နှင့် Qwen3-Coder-30B-A3B-Instruct သုံးခုလုံးကို dropdown တွင် ရှာတွေ့ပါမည်။ GUI မှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သည်။ VS Code မှာလည်း server ပေါ် လက်ရှိ run နေသော model နဲ့ ကိုက်ညီသည့် model entry ကိုရွေးပါ။
 
 ```bash
 cd /home/hmue_gyi/Desktop/Git/inkling_2_mini_setup/01_server_app
@@ -37,6 +37,6 @@ CLI စစ်ဆေးရန်-
 
 References:
 
-- [../01_inkling_2_mini_local_server_setup_(server_side).md](../01_inkling_2_mini_local_server_setup_(server_side).md)
-- [../03_recommended_models.md](../03_recommended_models.md)
+- [../README/01_inkling_2_mini_local_server_setup_(server_side).md](../README/01_inkling_2_mini_local_server_setup_(server_side).md)
+- [../README/99_recommended_models.md](../README/99_recommended_models.md)
 - [../To_Learn/01_inkling_2_mini_context_size_test.md](../To_Learn/01_inkling_2_mini_context_size_test.md)

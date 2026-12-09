@@ -17,7 +17,7 @@
 ## $\color{red}{\text{အသုံးပြုပုံ}}$
 
 ```bash
-cd 02_client_app
+cd 02_copilot_client_app
 ./setup_env.sh   # ပထမအကြိမ် environment နှင့် Tkinter စစ်ရန်
 ./run.sh --check # JSON preview နှင့် server status CLI မှ စစ်ရန်
 ./run.sh         # GUI ဖွင့်ရန်
@@ -27,6 +27,6 @@ Linux တွင် Tkinter မရှိပါက `sudo apt install python3-tk` �
 
 ## $\color{red}{\text{References}}$
 
-- [client_app/app.py](app.py) — VS Code Copilot Client Config GUI
+- [app.py](app.py) — VS Code Copilot Client Config GUI
 - [../02_link_with_vs_code_(client_side).md](../02_link_with_vs_code_(client_side).md) — VS Code `chatLanguageModels.json` ချိတ်ဆက်နည်း
 - [../01_server_app/README.md](../01_server_app/README.md) — Local GGUF Model Server GUI app
