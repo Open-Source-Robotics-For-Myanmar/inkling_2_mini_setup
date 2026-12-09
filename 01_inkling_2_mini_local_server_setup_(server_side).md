@@ -1,12 +1,12 @@
-# $\color{#00c853}{\text{Local Server တည်ဆောက်ခြင်း — Inkling 2 Mini, Bonsai, Qwen3-Coder}}$
+# $\color{#00c853}{\text{Local Server တည်ဆောက်ခြင်း — Inkling 2 Mini, Qwen3.6, Qwen3-Coder}}$
 
-Ubuntu 22.04 + RTX 3060 12 GB + RAM 64 GB ပေါ်မှာ model သုံးခု — **Inkling 2 Mini**၊ **Ternary Bonsai 2.5 27B** နှင့် **Qwen3-Coder-30B-A3B-Instruct** — ကို `llama.cpp` ဖြင့် run ရန်။ System CUDA (11.5) နှင့် driver ကို မပြောင်းပါ။ အဆင့် ၂–၃ ကို တစ်ကြိမ်သာ လုပ်ရပြီး၊ နောက်ကြိမ်များတွင် အဆင့် ၅ (Server စတင်ရန်) ကိုသာ run ပါ။
+Ubuntu 22.04 + RTX 3060 12 GB + RAM 64 GB ပေါ်မှာ model သုံးခု — **Inkling 2 Mini**၊ **Qwen3.6-35B-A3B** နှင့် **Qwen3-Coder-30B-A3B-Instruct** — ကို `llama.cpp` ဖြင့် run ရန်။ System CUDA (11.5) နှင့် driver ကို မပြောင်းပါ။ အဆင့် ၂–၃ ကို တစ်ကြိမ်သာ လုပ်ရပြီး၊ နောက်ကြိမ်များတွင် အဆင့် ၅ (Server စတင်ရန်) ကိုသာ run ပါ။
 
 ## $\color{red}{\text{၁။ ကြိုတင်စစ်ရန်}}$
 
 ```bash
 nvidia-smi          # CUDA Version: 13.0 ပြရမည်
-df -h "$HOME"       # Avail 47 GB အနည်းဆုံး (model သုံးခုလုံး — ၁၇.၆ + ၇.၇ + ၁၃.၈ GB)
+df -h "$HOME"       # Avail 66 GB အနည်းဆုံး (model သုံးခုလုံး — ၁၇.၆ + ၁၃.၇ + ၁၃.၈ GB)
 ```
 
 ## $\color{red}{\text{၂။ llama.cpp ဒေါင်းရန်}}$
@@ -52,7 +52,7 @@ Model သုံးခုလုံးကို **သီးသီးခြား�
 | Model | Folder | File နှင့် Size | VRAM / RAM |
 |---|---|---|---|
 | Inkling 2 Mini | `Inkling-2-Mini-GGUF` | `UD-Q4_K_XL` 17.6 GB + `mmproj-F16` 639 MB | `-cmoe` hybrid (expert cache RAM ထဲ) |
-| Ternary Bonsai 2.5 27B | `Ternary-Bonsai-2.5-27B-GGUF` | `Q2_0` 7.67 GB + `mmproj-Q8_0` 629 MB | Dense ternary — VRAM ထဲဆံ့ |
+| Qwen3.6-35B-A3B | `Qwen3.6-35B-A3B-GGUF` | `UD-IQ3_S` 13.7 GB (default) + `UD-IQ2_M` 11.5 GB + `mmproj-F16` 899 MB | `-cmoe` hybrid (expert cache RAM ထဲ) |
 | Qwen3-Coder-30B-A3B-Instruct | `Qwen3-Coder-30B-A3B-Instruct-GGUF` | `UD-Q3_K_XL` 13.8 GB (default) + `UD-Q2_K_XL` 11.8 GB (optional) | `-cmoe` hybrid (expert cache RAM ထဲ) |
 
 Qwen3-Coder သည် **MoE** (30.5B total / 3.3B active) ဖြစ်ပြီး native `262K` context၊ Yarn ဖြင့် `1M` အထိ ရနိုင်သည်။ **Thinking မပါသော instruct model** (Vision မပါ၊ `mmproj` မလို) ဖြစ်ပြီး coding agent အတွက် tool calling ရှိသည်။ 12 GB VRAM အတွက် `UD-Q3_K_XL` ကို default ထားပြီး၊ VRAM ချောင်ချင်လျှင် `UD-Q2_K_XL` သို့မဟုတ် `UD-IQ2_XXS` (`10.3 GB`) ကို သုံးနိုင်သည်။
@@ -76,29 +76,38 @@ ls -l
 - URL တစ်ခုချင်းစီတွင် `-o` ဖြင့် အပြီးအပိုင် ဖိုင်နာမည် သတ်မှတ်ထားသောကြောင့် Hugging Face redirect ကြောင့် hash filename ဖြစ်မည်မဟုတ်ပါ။
 - ပြီးလျှင် `Inkling-2-Mini-UD-Q4_K_XL.gguf` = `17629760736` byte၊ `mmproj-F16.gguf` = `639348160` byte ဖြစ်ရမည်။
 
-### $\color{cyan}{\text{Coding Agent အတွက် Ternary Bonsai 2.5 27B ထည့်ရန်}}$
+### $\color{cyan}{\text{Coding Agent အတွက် Qwen3.6-35B-A3B ထည့်ရန်}}$
 
-Inkling ကိုမဖျက်ဘဲ **Ternary Bonsai 2.5 27B** (Qwen3.8-27B base၊ hybrid attention၊ native `262K`၊ Tool Calling၊ Vision optional) ကို သီးခြား folder ထဲထည့်ပါ။ Ternary weights (1.76 bit/weight) ကြောင့် `Q2_0` ဖိုင်သည် `7.15 GB` ပဲ ရှိ၍ `mmproj` (`603 MB`) နှင့်တွဲလျှင် `RTX 3060 12 GB` VRAM ထဲ context အတော်ကြီးအထိ ဆံ့သည်။
-
-> ⚠️ `PTQ1_0` / `PQ2_0` တို့သည် [PrismML-Eng/llama.cpp](https://github.com/PrismML-Eng/llama.cpp) fork binaries လိုပြီး၊ အထက်က Unsloth `b12966-mix` binary ကတော့ stock `llama.cpp` ဖြစ်လို့ 2-bit standard types ကို သာ ဖတ်နိုင်သည်။ `PTQ1_0` ကို stock build ကြိုးစားလျှင် unknown tensor type error ဖြစ်မည်။ ဒီနေရာမှာ `Q2_0` ဖိုင်ကို ပေးထားသည်မှာ လက်ရှိ Unsloth binary နဲ့ တိုက်ရိုက်အလုပ်လုပ်စေရန်ဖြစ်သည် (`Q2_0` ကို `b11556` နှင့် အထက် build လိုအပ်သဖြင့် `b12966` ဆိုလျှင် ပြဿနာမရှိပါ)။
+Inkling ကိုမဖျက်ဘဲ **Qwen3.6-35B-A3B** (MoE 35B total / ~3B active၊ Vision Encoder ပါ၊ Multimodal၊ native `262K`၊ Yarn ဖြင့် `1M` အထိ၊ thinking / non-thinking နှစ်မျိုး၊ tool calling) ကို သီးခြား folder ထဲထည့်ပါ။ `mmproj-F16` (`899 MB`) နှင့်တွဲလျှင် RViz/Gazebo screenshot စစ်တာလို Vision task လုပ်နိုင်သည်။
 
 ```bash
-mkdir -p "$HOME/models/Ternary-Bonsai-2.5-27B-GGUF" && cd "$HOME/models/Ternary-Bonsai-2.5-27B-GGUF"
+mkdir -p "$HOME/models/Qwen3.6-35B-A3B-GGUF" && cd "$HOME/models/Qwen3.6-35B-A3B-GGUF"
+# default — 13.7 GB (အရည်အသွေး ပိုကောင်း)
 aria2c -x 16 -s 16 -k 1M -c \
-  -o Ternary-Bonsai-2.5-27B-Q2_0.gguf \
-  https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf
+  -o Qwen3.6-35B-A3B-UD-IQ3_S.gguf \
+  https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ3_S.gguf
+# vision projector
 aria2c -x 16 -s 16 -k 1M -c \
-  -o Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf \
-  https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf
+  -o mmproj-F16.gguf \
+  https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/mmproj-F16.gguf
 ls -lh
 ```
 
-- ပြီးလျှင် `Ternary-Bonsai-2.5-27B-Q2_0.gguf` = `7673194848` byte၊ `Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf` = `629246976` byte ဖြစ်ရမည်။
-- နောက်ဆက်တွဲ MTP (multi-token prediction) ကို သုံးလိုလျှင် `-mtp.gguf` ဖိုင်သည် PrismML fork လိုအပ်ပြီး `--spec-type draft-mtp` flags နှင့်သာ အလုပ်လုပ်သည်။
+- ပြီးလျှင် `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` = `13676723168` byte၊ `mmproj-F16.gguf` = `899283680` byte ဖြစ်ရမည်။
+- ပြတ်သွားလျှင် အလားတူ command ကို ပြန် run ပါ (`-c` က ဆက်ယူသည်)။
+- VRAM ပိုချောင်ချင်လျှင် `UD-IQ2_M` (`11522702304` byte၊ `11.5 GB`) ဒေါင်းပြီး `--model` ဖြင့် အစားထိုးပါ။
 
-GUI ကတော့ `mmproj*.gguf` အမည်ဖြင့်သာ ရှာသောကြောင့် `Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf` ကို အလိုအလျောက် ချိတ်ပေးမည် မဟုတ်ပါ။ Vision သုံးလိုလျှင် အဆိုပါဖိုင်ကို `mmproj-Q8_0.gguf` သို့ အမည်ပြောင်းပါ (`mv` ဖြင့်)။ alias ကို `bonsai-2.5-27b`၊ context ကို `131072` (`128K`) သို့မဟုတ် အများဆုံး `262144` (`256K`) နှင့် KV cache ကို `q8_0` သတ်မှတ်ပါ (`131072` ထက် ကြီးလျှင် KV size ကြီးလာသည်)။ Thinking toggle Off ဆိုလျှင် model card ၏ instruct sampling (`--temp 0.7 --top-p 0.8 --top-k 20 --presence-penalty 1.5`)၊ On ဆိုလျှင် thinking sampling (`--temp 1.0 --top-p 0.95 --top-k 20 --presence-penalty 0.0`) ကို GUI က အလိုအလျောက် ရွေးပေးသည်။ llama.cpp က `min_p` default `0.05` သုံးသဖြင့် `--min-p 0.0` ကို ထည့်ထားပြီး၊ tool calling အတွက် `--jinja`၊ file-edit response အတွက် `--n-predict -1` နှင့် VRAM ချောင်စေရန် `--no-mmproj-offload` ထည့်ထားသည်။
+```bash
+# 11.5 GB — VRAM ချောင်ချင်၊ OOM ဖြစ်ခဲ့လျှင် ဒီဖိုင်ကို သုံးပါ
+aria2c -x 16 -s 16 -k 1M -c \
+  -o Qwen3.6-35B-A3B-UD-IQ2_M.gguf \
+  https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ2_M.gguf
+ls -lh
+```
 
-> ⚠️ Bonsai 2.5 သည် **reasoning model** ဖြစ်ပြီး default `xhigh` reasoning သုံးသည်။ `--n-predict` ကို `256` ကဲ့သို့ သေးသေးထားလျှင် thinking အလယ်တွင် ရပ်သွားပြီး အဖြေမထွက်ပါ။ `low` reasoning ကို မထောက်ပံ့ပါ (ရွေးလျှင် `xhigh` နှင့်တူစွာ ပြုမူသည်)။
+GUI မှာ dropdown ကနေ `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` ကို ရွေးပါ။ alias ကို `qwen3.6-35b-a3b`၊ context ကို `131072` (`128K`) သို့မဟုတ် အများဆုံး `262144` (`256K`) နှင့် KV cache ကို `q8_0` သတ်မှတ်ပါ။ Thinking toggle Off ဆိုလျှင် instruct sampling (`--temp 0.7 --top-p 0.8 --top-k 20 --presence-penalty 1.5`)၊ On ဆိုလျှင် thinking sampling (`--temp 1.0 --top-p 0.95 --top-k 20 --presence-penalty 1.5`) ကို GUI က `--chat-template-kwargs '{"enable_thinking": true/false}'` နှင့်အတူ အလိုအလျောက် ရွေးပေးသည်။ `min_p` default `0.05` မကျပ်စေရန် `--min-p 0.0`၊ tool calling အတွက် `--jinja`၊ file-edit response အတွက် `--n-predict -1` နှင့် VRAM ချောင်စေရန် `--no-mmproj-offload` ထည့်ထားသည်။
+
+> ⚠️ Qwen3.6 သည် **thinking ပါသော model** ဖြစ်သည်။ `--n-predict` ကို `256` ကဲ့သို့ သေးသေးထားလျှင် thinking အလယ်တွင် ရပ်သွားပြီး အဖြေမထွက်ပါ။ Thinking Off လုပ်လိုလျှင် `--chat-template-kwargs '{"enable_thinking": false}'` ကို သုံးပါ။
 
 ### $\color{cyan}{\text{Coding Agent အတွက် Qwen3-Coder-30B-A3B-Instruct ထည့်ရန်}}$
 
@@ -172,14 +181,15 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
 
 နောက်တစ်ကြိမ် ဖွင့်လျှင် ဒီအဆင့်ကိုသာ run ပါ။ ပိတ်ရန် `Ctrl+C`။
 
-### $\color{cyan}{\text{၅.၂ Ternary Bonsai 2.5 27B}}$
+### $\color{cyan}{\text{၅.၂ Qwen3.6-35B-A3B}}$
 
-**Ternary Bonsai 2.5 27B** ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (Dense ternary ဖြစ်၍ `-cmoe` မလိုပါ; `--ubatch-size 512` နှင့် context `128K` ကို VRAM ဆံ့ဆံ့ထားသည်)။
+**Qwen3.6-35B-A3B** ကို GUI မသုံးဘဲ command line မှ run လိုပါက အထက်က Inkling command အစား ဒီ command ကိုသုံးပါ (MoE ဖြစ်၍ `-cmoe --moe-cache-mib auto` လိုပါသည်; `--ubatch-size 512` နှင့် context `128K` ကို VRAM ဆံ့ဆံ့ထားသည်)။
 
 ```bash
 ./llama.cpp/llama-server \
-  --model "$HOME/models/Ternary-Bonsai-2.5-27B-GGUF/Ternary-Bonsai-2.5-27B-Q2_0.gguf" \
-  --mmproj "$HOME/models/Ternary-Bonsai-2.5-27B-GGUF/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf" \
+  --model "$HOME/models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-IQ3_S.gguf" \
+  --mmproj "$HOME/models/Qwen3.6-35B-A3B-GGUF/mmproj-F16.gguf" \
+  --chat-template-kwargs '{"enable_thinking": false}' \
   --ctx-size 131072 \
   --n-predict -1 \
   --temp 0.7 \
@@ -189,21 +199,25 @@ export LD_LIBRARY_PATH="$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib"
   --presence-penalty 1.5 \
   --repeat-penalty 1.0 \
   --jinja \
-  -ngl 45 \
+  -ngl 99 \
+  -cmoe --moe-cache-mib auto \
   --no-mmproj-offload \
   -fa on \
   --ubatch-size 512 \
   -ctk q8_0 -ctv q8_0 \
   --parallel 1 \
-  --alias bonsai-2.5-27b \
+  --alias qwen3.6-35b-a3b \
   --host 0.0.0.0 \
   --port 8081 \
   --slot-save-path "$HOME/tools/inkling-llama/slots"
 ```
 
-အထက်က sampling သည် model card ၏ **instruct (non-thinking)** values ဖြစ်သည်။ ပိုနက်နဲသော thinking လိုလျှင် `--temp 1.0 --top-p 0.95 --presence-penalty 0.0` ကို သုံးပါ။ `-np 1` / `--parallel 1` ကို 12 GB VRAM အတွက် မဖြစ်မနေ ထည့်ထားသည် (automatic parallel သည် slot 4 ခုအထိ KV ကို ဖြန့်လို့ OOM ဖြစ်တတ်သည်)။
+အထက်က sampling သည် model card ၏ **instruct (non-thinking)** values ဖြစ်သည်။ thinking mode လိုလျှင် `--chat-template-kwargs '{"enable_thinking": true}'` နှင့် `--temp 1.0 --top-p 0.95 --presence-penalty 1.5` ကို သုံးပါ (precise coding task ဆိုလျှင် `--temp 0.6 --presence-penalty 0.0`)။ `-np 1` / `--parallel 1` ကို 12 GB VRAM အတွက် မဖြစ်မနေ ထည့်ထားသည် (automatic parallel သည် slot 4 ခုအထိ KV ကို ဖြန့်လို့ OOM ဖြစ်တတ်သည်)။
 
-> 🧪 MTP (speculative decoding) ဖြင့် decode ကို `1.5–1.8×` မြန်စေလိုလျှင် `Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf` နှင့် PrismML fork binary လိုအပ်ပြီး `--spec-type draft-mtp --spec-draft-n-min 0 --spec-draft-n-max 3 --spec-draft-p-min 0.1` ကို ထပ်ဖြည့်ရမည်။ ဒါသည် ဒီ guide ၏ default (Unsloth `b12966-mix`) binary ဖြင့် အလုပ်မလုပ်ပါ — preset နှင့် build ကို [mtp-cuda.json](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/blob/main/presets/llama.cpp/mtp-cuda.json) တွင် စစ်ပါ။
+- VRAM ချောင်ချင်လျှင် `--model` ကို `UD-IQ2_M` (`11.5 GB`) ဖြင့် အစားထိုးပါ။
+- `256K` (`262144`) ထက် ကြီးလိုလျှင် Yarn ကို ထပ်ဖြည့်ရမည်: `--ctx-size 524288 --rope-scaling yarn --rope-scale 2 --yarn-orig-ctx 262144`။
+- Vision မလိုလျှင် `--mmproj` နှင့် `--no-mmproj-offload` ကို ဖျက်နိုင်သည် (VRAM ပိုကျန်မည်)။
+- MTP (speculative decoding) ဖြင့် decode မြန်စေလိုလျှင် `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` မှ ဖိုင်ကို ဒေါင်းပြီး `--spec-type draft-mtp --spec-draft-n-max 2` ကို ထပ်ဖည့်ပါ (`-np 1` သာ ရသည်)။
 
 ### $\color{cyan}{\text{၅.၃ Qwen3-Coder-30B-A3B-Instruct}}$
 
@@ -261,9 +275,9 @@ cd 01_server_app
 ./run.sh         # GUI ဖွင့်ရန်
 ```
 
-1. **Model (.gguf)** dropdown မှ စမ်းလိုသော model (`Inkling-2-Mini-UD-Q4_K_XL.gguf`၊ `Ternary-Bonsai-2.5-27B-Q2_0.gguf` သို့မဟုတ် `Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf`) ကို ရွေးပါ။ GUI က `Alias` (`inkling-2-mini` / `bonsai-2.5-27b` / `qwen3-coder-30b-a3b`)၊ `Context Size` (`200K` / `128K` / `128K`) နှင့် folder တူရှိ `mmproj*.gguf` ကို အလိုအလျောက် ချိတ်ပေးမည် (Qwen3-Coder တွင် `mmproj` မရှိလျှင် Vision checkbox အလိုအလျောက် Off ဖြစ်ပြီး Thinking checkbox လည်း disabled ဖြစ်သည်)။
+1. **Model (.gguf)** dropdown မှ စမ်းလိုသော model (`Inkling-2-Mini-UD-Q4_K_XL.gguf`၊ `Qwen3.6-35B-A3B-UD-IQ3_S.gguf` သို့မဟုတ် `Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf`) ကို ရွေးပါ။ GUI က `Alias` (`inkling-2-mini` / `qwen3.6-35b-a3b` / `qwen3-coder-30b-a3b`) `Context Size` (`200K` / `128K` / `128K`) နှင့် folder တူရှိ `mmproj*.gguf` ကို အလိုအလျောက် ချိတ်ပေးမည် (Qwen3.6 နှင့် Inkling တွင် `mmproj` ရှိ၍ Vision checkbox On ဖြစ်ပြီး Thinking toggle လည်း ဖွင့်နိုင်သည်။ Qwen3-Coder တွင် `mmproj` မရှိလျှင် Vision checkbox အလိုအလျောက် Off ဖြစ်ပြီး Thinking checkbox လည်း disabled ဖြစ်သည်)။
 2. `KV Cache` (`q8_0`) နှင့် `Port` (`8081`) ကို စစ်ပြီး **▶ Start** ကို နှိပ်ပါ။ Live log ပြီးဆုံး၍ status badge တွင် **● Ready** ပြလာသည်အထိ စောင့်ပါ။
-3. **Open Browser** ခလုတ် (သို့မဟုတ် browser မှ `http://127.0.0.1:8081`) ကို ဖွင့်ပြီး `llama.cpp` web UI မှ စာပို့စမ်းသပ်ပါ။ Terminal မှ စစ်လိုလျှင် (`model` ကို လက်ရှိ run နေသော alias ဖြင့် ပြောင်းပါ — `inkling-2-mini`၊ `bonsai-2.5-27b` သို့မဟုတ် `qwen3-coder-30b-a3b`):
+3. **Open Browser** ခလုတ် (သို့မဟုတ် browser မှ `http://127.0.0.1:8081`) ကို ဖွင့်ပြီး `llama.cpp` web UI မှ စာပို့စမ်းသပ်ပါ။ Terminal မှ စစ်လိုလျှင် (`model` ကို လက်ရှိ run နေသော alias ဖြင့် ပြောင်းပါ — `inkling-2-mini`၊ `qwen3.6-35b-a3b` သို့မဟုတ် `qwen3-coder-30b-a3b`):
 
 ```bash
 curl http://127.0.0.1:8081/v1/chat/completions \
@@ -271,18 +285,18 @@ curl http://127.0.0.1:8081/v1/chat/completions \
   -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"မင်္ဂလာပါ"}],"max_tokens":128}'
 ```
 
-Terminal မှ မေးခွန်းပေးလျှင် `max_tokens` ကို `2048`–`8192` ခန့် ပေးပါ (Bonsai သည် reasoning model ဖြစ်လို့ `128` လောဟ် thinking အလယ်တွင် ရပ်နိုင်သည်)။
+Terminal မှ မေးခွန်းပေးလျှင် `max_tokens` ကို `2048`–`8192` ခန့် ပေးပါ (Qwen3.6 သည် thinking mode ဖြစ်လို့ `128` လောက် ပေးလျှင် thinking အလယ်တွင် ရပ်နိုင်သည်)။
 
 ## $\color{red}{\text{References}}$
 
 - [Unsloth — Inkling 2 Mini Run Guide](https://unsloth.ai/docs/models/inkling-2-mini)
 - [Unsloth llama.cpp release b12966-mix-e49c75f](https://github.com/unslothai/llama.cpp/releases/tag/b12966-mix-e49c75f)
 - [Unsloth — Inkling 2 Mini GGUF](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF)
-- [PrismML — Ternary Bonsai 2.5 27B GGUF](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF) — `Q2_0` (stock), `PTQ1_0`/`PQ2_0` (PrismML fork), sampling params, `262K` ctx
-- [PrismML-Eng/llama.cpp releases](https://github.com/PrismML-Eng/llama.cpp/releases) — `PTQ1_0` နှင့် MTP speculative decoding အတွက် fork binaries
+- [Unsloth — Qwen3.6-35B-A3B GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF) — `UD-IQ3_S` / `UD-IQ2_M` / `mmproj-F16` ဖိုင်များ၊ `262K` native context (Yarn ဖြင့် `1M`) နှင့် sampling params
+- [Unsloth — Qwen3.6 Run Guide](https://docs.unsloth.ai/models/qwen3.6) — thinking / non-thinking sampling နှင့် `--chat-template-kwargs`
+- [Unsloth — Qwen3.6-35B-A3B MTP GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF) — `--spec-type draft-mtp` speculative decoding
 - [Unsloth — Qwen3-Coder-30B-A3B-Instruct GGUF](https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF) — `UD-Q3_K_XL` / `UD-Q2_K_XL` / `UD-IQ2_XXS` ဖိုင်များ၊ sampling (`temp 0.7`, `top_p 0.8`, `top_k 20`, `repeat 1.05`) နှင့် `262K` native context
 - [Qwen3-Coder-30B-A3B-Instruct model card](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct) — MoE 30.5B total / 3.3B active၊ non-thinking
-- [Ternary Bonsai 2.5 MTP preset (CUDA)](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/blob/main/presets/llama.cpp/mtp-cuda.json)
 - [desktop_specs.md](desktop_specs.md) — စက် specification
 - [01_server_app/README.md](01_server_app/README.md) — Local GGUF Model Server GUI app
 VS Code Copilot နှင့် ဆက်လက်ချိတ်ဆက်ရန် [02_link_with_vs_code_(client_side).md](02_link_with_vs_code_(client_side).md) ကို ကြည့်ပါ။

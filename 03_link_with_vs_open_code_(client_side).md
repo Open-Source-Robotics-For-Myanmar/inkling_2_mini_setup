@@ -1,6 +1,6 @@
 # $\color{#00c853}{\text{OpenCode နှင့် ချိတ်ဆက်ခြင်း}}$
 
-Local `llama.cpp` server (`192.168.1.34:8081`) ပေါ်တွင် run ထားသော `Inkling 2 Mini`၊ `Ternary Bonsai 2.5 27B` နှင့် `Qwen3-Coder-30B-A3B` model များကို OpenCode တိုးချဲ့နိုင်သော OpenAI-compatible provider ဖြင့် ချိတ်ဆက်အသုံးပြုရန်။
+Local `llama.cpp` server (`192.168.1.34:8081`) ပေါ်တွင် run ထားသော `Inkling 2 Mini`၊ `Qwen3.6-35B-A3B` နှင့် `Qwen3-Coder-30B-A3B` model များကို OpenCode တိုးချဲ့နိုင်သော OpenAI-compatible provider ဖြင့် ချိတ်ဆက်အသုံးပြုရန်။
 
 ## $\color{red}{\text{၁။ ကြိုတင်စစ်ရန်}}$
 
@@ -12,7 +12,7 @@ OpenCode သုံးမည့် စက်မှ server သို့ ချိ�
 curl http://192.168.1.34:8081/v1/models
 ```
 
-လက်ရှိ run နေသော model အတွက် `inkling-2-mini`၊ `bonsai-2.5-27b` သို့မဟုတ် `qwen3-coder-30b-a3b` alias ကို JSON response တွင် မြင်ရမည်။
+လက်ရှိ run နေသော model အတွက် `inkling-2-mini`၊ `qwen3.6-35b-a3b` သို့မဟုတ် `qwen3-coder-30b-a3b` alias ကို JSON response တွင် မြင်ရမည်။
 
 OpenCode v2 ကို GitHub stable release `v2.4.6` ဖြင့် lock လုပ်ပြီး official v2 installer ဖြင့် install လုပ်ပါ:
 
@@ -65,9 +65,9 @@ Project အတွင်းတွင်သာသုံးလိုလျှင်
             "output": 65536
           }
         },
-        "bonsai-2.5-27b": {
-          "modelID": "bonsai-2.5-27b",
-          "name": "Ternary Bonsai 2.5 27B",
+        "qwen3.6-35b-a3b": {
+          "modelID": "qwen3.6-35b-a3b",
+          "name": "Qwen3.6-35B-A3B",
           "capabilities": {
             "tools": true,
             "input": ["text", "image"],
@@ -103,7 +103,7 @@ Project အတွင်းတွင်သာသုံးလိုလျှင်
 - `modelID`: `llama-server` ရှိ `--alias` နှင့် တိတိကျကျ တူရမည်။
 - `settings.baseURL`: llama.cpp OpenAI-compatible API base ဖြစ်သော `/v1` အထိ ထည့်ပါ။
 - `capabilities.tools`: `--jinja` ဖြင့် tool calling run ထားသော model များတွင် `true` သုံးသည်။
-- `input`: mmproj ပေါင်းထည့်ထားသော Inkling နှင့် Bonsai တွင် `"image"` ထည့်နိုင်သည်။ mmproj မပါသော Qwen3-Coder တွင် `"text"` သာ ထားသည်။
+- `input`: mmproj ပေါင်းထည့်ထားသော Inkling နှင့် Qwen3.6 တွင် `"image"` ထည့်နိုင်သည်။ mmproj မပါသော Qwen3-Coder တွင် `"text"` သာ ထားသည်။
 - `limit.input + limit.output <= limit.context` ဖြစ်ရမည်။
 
 ## $\color{red}{\text{၄။ OpenCode တွင် Model ရွေးချယ်အသုံးပြုပုံ}}$
@@ -115,7 +115,7 @@ cd /path/to/your/project
 opencode
 ```
 
-TUI အတွင်း `/models` သို့ရိုက်ပြီး `llama-cpp/inkling-2-mini`၊ `llama-cpp/bonsai-2.5-27b` သို့မဟုတ် `llama-cpp/qwen3-coder-30b-a3b` ကို ရွေးပါ။
+TUI အတွင်း `/models` သို့ရိုက်ပြီး `llama-cpp/inkling-2-mini`၊ `llama-cpp/qwen3.6-35b-a3b` သို့မဟုတ် `llama-cpp/qwen3-coder-30b-a3b` ကို ရွေးပါ။
 
 တစ်ကြိမ်တည်းသော prompt အတွက်:
 
@@ -126,7 +126,7 @@ opencode run --model llama-cpp/inkling-2-mini "Repository ကို အနှစ
 Server ဘက်တွင် တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သဖြင့် `/models` မှ ရွေးထားသော entry သည် server ပေါ် လက်ရှိ run နေသော `--alias` နှင့် တူရမည်။
 
 - ရိုးရိုးမေးခွန်းများအတွက် Inkling ကို `--reasoning-effort none` ရှိသော server mode ဖြင့် သုံးနိုင်သည်။
-- File edit နှင့် tool calling အတွက် `Ternary Bonsai 2.5 27B` ကို `--jinja` နှင့် run ထားလျှင် agentic task တွင် ပိုတည်ငြိမ်သည်။
+- File edit နှင့် tool calling အတွက် `Qwen3.6-35B-A3B` ကို `--jinja` နှင့် run ထားလျှင် agentic task တွင် ပိုတည်ငြိမ်သည်။
 - `Qwen3-Coder-30B-A3B` ကို coding task နှင့် tool call အတွက် သုံးနိုင်သည်။ `--jinja` နဲ့ chat template မပါလျှင် `<|im_start|>` tokenများ ထွက်လာနိုင်သည်။
 
 ## $\color{red}{\text{၅။ စမ်းသပ်ရန်နှင့် ပြဿနာဖြေရှင်းနည်း}}$
@@ -145,7 +145,7 @@ OpenCode တွင် prompt အနည်းငယ်ပို့ပြီး to
 
 ## $\color{red}{\text{References}}$
 
-- [01_inkling_2_mini_local_server_setup_(server_side).md](01_inkling_2_mini_local_server_setup_(server_side).md) — Local `llama.cpp` server နှင့် model setup (Inkling / Bonsai / Qwen3-Coder)
+- [01_inkling_2_mini_local_server_setup_(server_side).md](01_inkling_2_mini_local_server_setup_(server_side).md) — Local `llama.cpp` server နှင့် model setup (Inkling / Qwen3.6 / Qwen3-Coder)
 - [01_server_app/README.md](01_server_app/README.md) — Local GGUF Model Server GUI app
 - [02_link_with_vs_code_(client_side).md](02_link_with_vs_code_(client_side).md) — VS Code Copilot ချိတ်ဆက်နည်း
 - [02_client_app/README.md](02_client_app/README.md) — Client config GUI

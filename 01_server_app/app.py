@@ -68,11 +68,12 @@ QWEN3_CODER_DEFAULT_CTX_SIZE = 131072
 QWEN3_CODER_DEFAULT_KV_TYPE = "q8_0"
 QWEN3_CODER_MAX_PREDICT = -1
 
-BONSAI_MODEL_NAME = "bonsai-2.5-27b"
-BONSAI_MODEL_MARKER = "bonsai-2.5"
-BONSAI_DEFAULT_CTX_SIZE = 131072
-BONSAI_MAX_CTX_SIZE = 262144
-BONSAI_DEFAULT_KV_TYPE = "q8_0"
+QWEN36_MODEL_NAME = "qwen3.6-35b-a3b"
+QWEN36_MODEL_MARKER = "qwen3.6"
+QWEN36_NATIVE_CTX_SIZE = 262144
+QWEN36_DEFAULT_CTX_SIZE = 131072
+QWEN36_DEFAULT_KV_TYPE = "q8_0"
+QWEN36_MAX_PREDICT = -1
 
 CTX_PRESETS: tuple[tuple[int, str], ...] = (
     (2048, "2K (2048)"),
@@ -179,8 +180,8 @@ def find_companion_mmproj(model_path: Path) -> Path | None:
     return candidates[0].resolve() if candidates else None
 
 
-def is_bonsai_model(model_path: Path) -> bool:
-    return BONSAI_MODEL_MARKER in str(model_path).lower()
+def is_qwen36_model(model_path: Path) -> bool:
+    return QWEN36_MODEL_MARKER in str(model_path).lower()
 
 
 def is_qwen3_coder_model(model_path: Path) -> bool:
@@ -195,8 +196,8 @@ def infer_alias(model_path: Path) -> str:
         return QWEN35_9B_MODEL_NAME
     if is_qwen3_coder_model(model_path):
         return QWEN3_CODER_MODEL_NAME
-    if is_bonsai_model(model_path):
-        return BONSAI_MODEL_NAME
+    if is_qwen36_model(model_path):
+        return QWEN36_MODEL_NAME
     stem = re.sub(r"[-_](ud[-_])?q\d.*$", "", model_path.stem, flags=re.IGNORECASE)
     return stem.lower() or model_path.stem.lower()
 
@@ -206,8 +207,8 @@ def default_context_size(model_path: Path) -> int:
         return QWEN35_9B_DEFAULT_CTX_SIZE
     if is_qwen3_coder_model(model_path):
         return QWEN3_CODER_DEFAULT_CTX_SIZE
-    if is_bonsai_model(model_path):
-        return BONSAI_DEFAULT_CTX_SIZE
+    if is_qwen36_model(model_path):
+        return QWEN36_DEFAULT_CTX_SIZE
     return DEFAULT_CTX_SIZE
 
 
@@ -216,8 +217,8 @@ def default_kv_type(model_path: Path) -> str:
         return QWEN35_9B_DEFAULT_KV_TYPE
     if is_qwen3_coder_model(model_path):
         return QWEN3_CODER_DEFAULT_KV_TYPE
-    if is_bonsai_model(model_path):
-        return BONSAI_DEFAULT_KV_TYPE
+    if is_qwen36_model(model_path):
+        return QWEN36_DEFAULT_KV_TYPE
     return DEFAULT_KV_TYPE
 
 
@@ -227,7 +228,7 @@ def supports_thinking_toggle(model_path: Path) -> bool:
     if is_qwen3_coder_model(model_path):
         # Qwen3-Coder-Instruct is non-thinking only; no toggle for it.
         return False
-    return "inkling-2-mini" in full_lower or QWEN35_9B_MODEL_NAME in name_lower or is_bonsai_model(model_path)
+    return "inkling-2-mini" in full_lower or QWEN35_9B_MODEL_NAME in name_lower or is_qwen36_model(model_path)
 
 
 def format_model_label(path: Path) -> str:
@@ -277,7 +278,7 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
     is_inkling_model = "inkling-2-mini" in str(cfg.model_path).lower()
     is_qwen35_9b_model = QWEN35_9B_MODEL_NAME in cfg.model_path.name.lower()
     is_qwen3_coder = is_qwen3_coder_model(cfg.model_path)
-    is_bonsai = is_bonsai_model(cfg.model_path)
+    is_qwen36 = is_qwen36_model(cfg.model_path)
     max_predict = cfg.max_predict
     if max_predict is None:
         if is_qwen35_9b_model:
@@ -386,33 +387,52 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
                     str(QWEN3_CODER_NATIVE_CTX_SIZE),
                 ]
             )
-    elif is_bonsai:
+    elif is_qwen36:
+        # Qwen3.6-35B-A3B MoE: ~3B active + `-cmoe` RAM expert cache so 12 GB VRAM fits.
+        thinking_kwargs = '{"enable_thinking": true}' if cfg.enable_thinking else '{"enable_thinking": false}'
         if cfg.enable_thinking:
-            bonsai_temp, bonsai_top_p, bonsai_presence = "1.0", "0.95", "0.0"
+            qwen36_temp, qwen36_top_p, qwen36_presence = "1.0", "0.95", "1.5"
         else:
-            bonsai_temp, bonsai_top_p, bonsai_presence = "0.7", "0.8", "1.5"
+            qwen36_temp, qwen36_top_p, qwen36_presence = "0.7", "0.8", "1.5"
         cmd.extend(
             [
+                "--chat-template-kwargs",
+                thinking_kwargs,
                 "--temp",
-                bonsai_temp,
+                qwen36_temp,
                 "--top-p",
-                bonsai_top_p,
+                qwen36_top_p,
                 "--top-k",
                 "20",
                 "--min-p",
                 "0.0",
                 "--presence-penalty",
-                bonsai_presence,
+                qwen36_presence,
                 "--repeat-penalty",
                 "1.0",
                 "--jinja",
                 "-ngl",
                 "99",
+                "-cmoe",
+                "--moe-cache-mib",
+                "auto",
                 "--no-mmproj-offload",
                 "-fa",
                 "on",
             ]
         )
+        if cfg.ctx_size > QWEN36_NATIVE_CTX_SIZE:
+            rope_scale = cfg.ctx_size / QWEN36_NATIVE_CTX_SIZE
+            cmd.extend(
+                [
+                    "--rope-scaling",
+                    "yarn",
+                    "--rope-scale",
+                    f"{rope_scale:g}",
+                    "--yarn-orig-ctx",
+                    str(QWEN36_NATIVE_CTX_SIZE),
+                ]
+            )
     if is_qwen35_9b_model and cfg.ctx_size > QWEN35_9B_NATIVE_CTX_SIZE:
         rope_scale = cfg.ctx_size / QWEN35_9B_NATIVE_CTX_SIZE
         cmd.extend(
@@ -432,7 +452,7 @@ def build_server_command(cfg: ServerConfig) -> list[str]:
         and not is_inkling_model
         and not is_qwen35_9b_model
         and not is_qwen3_coder
-        and not is_bonsai
+        and not is_qwen36
     ):
         cmd.append("--no-mmproj-offload")
 
