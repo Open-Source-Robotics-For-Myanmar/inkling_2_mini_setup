@@ -87,17 +87,23 @@ curl http://192.168.1.34:8081/v1/models   # alias များ မြင်ရ�
 <a id="client-gui"></a>
 ## $\color{red}{\text{Client GUI များ}}$
 
-### $\color{cyan}{\text{01_server_app — Local GGUF Model Server}}$
+### $\color{cyan}{\text{Local GGUF Model Server}}$
 
-`01_server_app/app.py` သည် single-file Tkinter app ဖြစ်ပြီး `llama-server` command ကို အလိုအလျောက် တည်ဆောက်ပေးသည်။ Model ရွေးလိုက်သည်နှင့် alias, context (`256K`), KV cache (`q8_0` / `q4_0` — Qwen3-Coder တွင် `q4_0`), `mmproj` vision ချိတ်, `-cmoe`, `-fa on`, `-ngl 99` အားလုံး အလိုအလျောက် ချိန်ပေးသည်။ Thinking toggle, Vision toggle, Parallel (1–4), Host/Port, Start/Stop/Restart နှင့် live log console ပါသည်။
+`01_server_app/app.py` သည် single-file Tkinter app ဖြစ်ပြီး `llama-server` command ကို အလိုအလျောက် တည်ဆောက်ပေးသည်။ Model ရွေးလိုက်လျှင် context ကို `256K` ဖြင့် စတင်ပြီး dropdown မှ `2K` မှ `1M` အထိ ပြောင်းနိုင်သည်။ KV cache (`q8_0` / `q4_0` — Qwen3-Coder တွင် `q4_0`), `mmproj` vision ချိတ်, `-cmoe`, `-fa on`, `-ngl 99` တို့ကို model အလိုက် ချိန်ပေးသည်။ Thinking toggle, Vision toggle, Parallel (1–4), Host/Port, Start/Stop/Restart နှင့် live log console ပါသည်။
 
-### $\color{cyan}{\text{02_copilot_client_app — VS Code Client Config}}$
+### $\color{cyan}{\text{VS Code Copilot Client Config}}$
 
 Dropdown မှ Model / Context Size / Max Output / `toolCalling` / `vision` / `apiType` ရွေးပြီး `~/.config/Code/User/chatLanguageModels.json` သို့ တိုက်ရိုက်သိမ်းပေးသည်။ `/v1/models` နှင့် `/slots` ကို စစ်ပြီး server status နှင့် context token usage progress bar ကို ပြသည် (10 စက္ကန့်တိုင်း update)။
 
-### $\color{cyan}{\text{03_opencode_client_app — OpenCode Client Config}}$
+### $\color{cyan}{\text{OpenCode Client Config}}$
 
 `~/.config/opencode/opencode.jsonc` ထဲက `providers.llama-cpp` entry ကို **merge** လုပ်ပြီး ရေးပေးသည် (ရှိပြီးသား provider/model မပျက်၊ JSONC comment ပါ parse နိုင်သည်)။ Model/Context/Max Output/tools/input(image) ကို ရွေးနိုင်သည်။
+
+## $\color{red}{\text{Copilot နဲ့ OpenCode ကို ဘာကြောင့် သုံးသလဲ}}$
+
+- **VS Code Copilot Agent** — VS Code ထဲမှာပဲ file တွေဖတ်၊ ပြင်ပြီး coding task တွေကို ဆက်လုပ်နိုင်တဲ့ ရင်းနှီးလွယ်သော UI ဖြစ်သည်။ မြန်မာလို instruction ရိုက်ပေးနိုင်ပြီး အဖြေက အသုံးပြုနေသော local model ပေါ်မူတည်သည်။ VS Code ကို နေ့စဉ်သုံးသူအတွက် စတင်သုံးရလွယ်သည်။
+- **OpenCode** — terminal အခြေပြု coding workflow ကို ကြိုက်သူအတွက် သင့်တော်သည်။ ဘယ်ဖိုင်တွေကို context ထဲထည့်မလဲ ရွေးချယ်ထိန်းချုပ်ပြီး task အလိုက် token သုံးစွဲမှုကို လျှော့ချနိုင်သည်။ Conversation ရှည်လာလျှင် အဟောင်းတွေကို summary လုပ်ပြီး နေရာလွတ်ပေးသော automatic compaction ကို ပုံမှန်ဖွင့်ထားသည် ([အသေးစိတ်](https://opencode.ai/docs/compaction/))။ သို့သော် server ရဲ့ `--ctx-size` ကန့်သတ်ချက်ကို မကျော်နိုင်သလို limit မဖြစ်အောင် အာမခံတာလည်း မဟုတ်ပါ။ Token ပမာဏက task၊ model နဲ့ ပေးထားသော context အပေါ် မူတည်သည်။
+- **နှစ်ခုလုံးကို ထားရသည့်အကြောင်း** — Copilot က ရင်းနှီးလွယ်သော VS Code UI နဲ့ မြန်မာလို prompt ပေးရန် အဆင်ပြေပြီး၊ OpenCode က terminal workflow နဲ့ context ကို ကိုယ်တိုင်ထိန်းချုပ်ရန် အဆင်ပြေသည်။ ဒီ repo မှာ နှစ်ခုလုံးက cloud API မဟုတ်ဘဲ တူညီသော local `llama.cpp` server ကို ချိတ်သုံးသည်။
 
 ## $\color{red}{\text{အရေးကြီးစရာများ}}$
 
@@ -105,7 +111,7 @@ Dropdown မှ Model / Context Size / Max Output / `toolCalling` / `vision` / `
 - **`--jinja` မဖြစ်မနေလို** — tool calling နှင့် chat template အတွက်။ မပါလျှင် Qwen model များမှာ `<|im_start|>` များ အဖြေထဲ ထွက်လာနိုင်သည်။
 - **`--n-predict -1`** — thinking model များမှာ output လမ်းခုလတ် ရပ်ခြင်းကို ရှောင်ရန်။
 - **Qwen3-Coder တွင် `-ctk q4_0 -ctv q4_0`** — layer 48 လုံး full attention ဖြစ်လို့ `256K` context ကို 12 GB ထဲ ဆံ့စေရန်။
-- **`maxInputTokens + maxOutputTokens <= 262144`** — client config များတွင် context ကျော်လျှင် request error ဖြစ်မည်။
+- **`maxInputTokens + maxOutputTokens <= context`** — `context` သည် client config ထဲကတန်ဖိုးဖြစ်ပြီး server `--ctx-size` နဲ့လည်း ကိုက်ညီရမည်။ Default `256K` အတွက် input နဲ့ output ပေါင်းလဒ်ကို `262144` မကျော်စေရပါ။
 - **Server တစ်ခုသာ** — GUI နှင့် CLI ကို တစ်ချိန်တည်း run မလုပ်ပါ။ ရှိပြီးသား ရှင်းပါ။
 
 ## $\color{red}{\text{Folder အဖွဲ့စည်းပုံ}}$
@@ -142,7 +148,7 @@ inkling_2_mini_setup/
 | VS Code Copilot | Qwen3.6-35B-A3B | 6 mins 20 secs |
 | VS Code Copilot | Qwen3-Coder-30B-A3B | 13 mins 16 secs |
 
-### $\color{cyan}{\text{OpenCode + Qwen3.6-35B-A3B (ROS 2 `turtlesim` task)}}$
+### $\color{cyan}{\text{OpenCode + Qwen3.6-35B-A3B (ROS 2 turtlesim task)}}$
 
 ![OpenCode session](./assets/opencode.png)
 
