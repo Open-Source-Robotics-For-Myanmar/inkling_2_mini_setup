@@ -2,32 +2,32 @@
 
 ## Summary
 - **Total Tasks:** 6
-- **Total Duration:** 57 minutes
+- **Total Duration:** 50 mins 7 secs
 
 ## Task Breakdown
 
 | No. | Task Description | Duration |
 | :---: | :--- | :---: |
-| 1 | Saying "Hi" in Agent mode | 5 mins |
-| 2 | Saying "Hi" in Ask mode | 3 mins |
-| 3 | Reading repository & generating Markdown documentation | 18 mins |
-| 4 | Creating ROS 2 package & complete `turtlesim` circle code | 19 mins |
-| 5 | Reducing circle radius to 2 cm | 9 mins |
-| 6 | Implementing infinity loop (`∞`) circle movement | 3 mins |
-| **Total** | | **57 mins** |
+| 1 | Saying "Hi" in build mode | 1 mins 20 secs |
+| 2 | Saying "Hi" in plan mode | 1 mins 25 secs |
+| 3 | Reading repository & generating Markdown documentation | 3 mins |
+| 4 | Creating ROS 2 package & complete `turtlesim` circle code | 23 mins |
+| 5 | Reducing circle radius to 2 cm | 2 mins 22 secs |
+| 6 | Implementing infinity loop (`∞`) circle movement | 19 mins |
+| **Total** | | **50 mins 7 secs** |
 
 ---
 
 ## Detailed Notes
 
 ### 1. Initial Testing (Mode Checks)
-- **Agent Mode Greeting:** 5 mins
-- **Ask Mode Greeting:** 3 mins
+- **Build Mode Greeting:** 1 mins 20 secs — Sent "Hi" in build mode and confirmed the agent could execute tools.
+- **Plan Mode Greeting:** 1 mins 25 secs — Sent "Hi" in plan mode and confirmed the read-only planning workflow.
 
 ### 2. Documentation & Repository Analysis
-- **Repo Review & MD Generation:** 18 mins — Analyzed the repository structure and created a formatted Markdown summary.
+- **Repo Review & MD Generation:** 3 mins — Analyzed the repository structure and created a formatted Markdown summary.
 
 ### 3. ROS 2 `turtlesim` Development
-- **Package & Circle Motion:** 19 mins — Set up a complete ROS 2 package and implemented basic circular motion for `turtlesim`.
-- **Radius Adjustment:** 9 mins — Modified velocity parameters to reduce the circle radius to 2 cm.
-- **Infinity Loop (`∞`):** 3 mins — Updated trajectory logic to move the turtle in a figure-eight / infinity loop.
+- **Package & Circle Motion:** 23 mins — Set up a complete ROS 2 package and implemented basic circular motion for `turtlesim`.
+- **Radius Adjustment:** 2 mins 22 secs — Modified velocity parameters to reduce the circle radius to 2 cm.
+- **Infinity Loop (`∞`):** 19 mins — Updated trajectory logic to move the turtle in a figure-eight / infinity loop.
