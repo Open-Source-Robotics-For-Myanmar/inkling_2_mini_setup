@@ -80,7 +80,7 @@ Server တစ်ကြိမ်လျှင် model တစ်ခုသာ run �
 | ချိတ်ဆက်မရ | server run နေမနေ၊ `--host 0.0.0.0 --port 8081` ဖြစ်မဖြစ် စစ် |
 | Model error | config ၏ `id` နှင့် `--alias` တူမတူ စစ် |
 | Tool call မအောင်မြင် | `--jinja` နှင့် `toolCalling: true` စစ် |
-| Qwen3-Coder တွင် `<\|im_start\|>` မြင်ရ | `--jinja` ပါမပါ စစ် |
+| Qwen3-Coder တွင် `<|im_start|>` မြင်ရ | `--jinja` ပါမပါ စစ် |
 | နှေး / OOM | `--ctx-size` ကို `128K` သို့ လျှော့ပြီး `maxInputTokens: 65536` / `maxOutputTokens: 65536` သို့ လျှော့ |
 | အဖြေတန်လန်းရပ် | `--n-predict -1` နှင့် `maxOutputTokens` မနည်းလွန်း စစ် |
 

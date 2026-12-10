@@ -1,42 +1,76 @@
 # $\color{#00c853}{\text{Local GGUF Model Server App}}$
 
-`llama.cpp` CUDA 13 server ပေါ်က GGUF model များကို **Calm Dark Sage** အရောင်ဖြင့် ရိုးရှင်းစွာ run နိုင်သော single-file Tkinter application ([app.py](./app.py)) ဖြစ်သည်။
+ဒီ Tkinter app က `llama.cpp` ရဲ့ `llama-server` ကို ဖွင့်ပေးပါတယ်။ Model ရွေးပြီး server ကို GUI ကနေ Start, Stop, Restart လုပ်နိုင်ပါတယ်။
 
 ![Local GGUF Model Server](./assets/gui_app.png)
 
-## $\color{red}{\text{အဓိက လုပ်ဆောင်ချက်များ}}$
+## $\color{red}{\text{ဘာလုပ်ပေးသလဲ}}$
 
-- **Model ရွေးချယ်မှု (`.gguf`)**: `$HOME/models` အောက်ရှိ `.gguf` model များကို အလိုအလျောက် ရှာပေးပြီး dropdown သို့မဟုတ် `Browse…` ဖြင့် ရွေးချယ်နိုင်သည်။ Model ရွေးချယ်မှုအလိုက် server alias၊ context နှင့် KV cache default ပြောင်းပေးသည် (Inkling `256K` / `q8_0`, Qwen3.6-35B-A3B `256K` / `q8_0`, Qwen3-Coder-30B-A3B `256K` / `q4_0` (native `256K`, Yarn ဖြင့် `1M`။ `256K` ကျော်လျှင် `--rope-scaling yarn` အလိုအလျောက်ထည့်ပေးသည်))။ `mmproj` ကို folder တူမှာထားပါက Vision အတွက် အလိုအလျောက်ချိတ်ပေးပြီး VRAM ချောင်စေရန် `--no-mmproj-offload` သုံးသည်။ `mmproj` ဖိုင်သည် `mmproj*.gguf` အမည်ဖြင့်သာ ရှိရမည် (Qwen3-Coder တွင် mmproj မရှိသဖြင့် Vision checkbox အလိုအလျောက် off ဖြစ်သည်)။
-- **Context Size Dropdown (`2K` မှ `1M`)**: Inkling အတွက် default သည် `256K (262144)` (`--ubatch-size 256`, `-cmoe --moe-cache-mib auto`, `--reasoning-effort none`, Unsloth sampling & anti-loop `--temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 --presence-penalty 0.5 --repeat-penalty 1.0`) ဖြစ်ပြီး Qwen3.6-35B-A3B အတွက် `256K (262144)` (`--ubatch-size 512`, `-cmoe --moe-cache-mib auto`, thinking Off ဆိုလျှင် instruct sampling `--temp 0.7 --top-p 0.8 --top-k 20 --presence-penalty 1.5`၊ On ဆိုလျှင် `--temp 1.0 --top-p 0.95 --presence-penalty 1.5` နှင့် `--chat-template-kwargs '{"enable_thinking": true/false}'`) ကိုသုံးသည်။ Qwen3-Coder-30B-A3B အတွက် `256K (262144)` (`--ubatch-size 512`, `-cmoe --moe-cache-mib auto`, `-ctk q4_0 -ctv q4_0`, `--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --repeat-penalty 1.05`) ကိုသုံးသည် — 48 layer လုံး full attention ဖြစ်လို့ KV cache ကို `q4_0` ထားမှ 12 GB ထဲ ဆံ့သည်။ သုံးမျိုးလုံး `--jinja` နှင့် `--n-predict -1` သုံးပြီး GPU ပေါ်တင်ရန် `-ngl 99 -fa on` သတ်မှတ်ထားသည်။ KV cache type ကို UI မှ `q8_0`, `q4_0` သို့မဟုတ် `f16` ရွေးနိုင်သည်။
-- **ရိုးရှင်းသော ထိန်းချုပ်မှု**: `KV Cache` (`q8_0` / `q4_0` / `f16`)၊ `Thinking` On/Off toggle (default Off: Inkling `none` / Qwen3.6 instruct sampling၊ On ဖွင့်လျှင် Inkling `low` / Qwen3.6 thinking sampling `--temp 1.0 --top-p 0.95` + `enable_thinking: true`။ Qwen3-Coder-Instruct တွင် thinking မပါသဖြင့် toggle ကို disabled ထားသည်)၊ `Vision` toggle၊ `Parallel` (`1`–`4`, default `1`), Host၊ Port၊ Alias၊ `Start` / `Stop` / `Restart` နှင့် Live Log console ပါဝင်သည်။ `--slot-save-path` ကို `~/tools/inkling-llama/slots` အဖြစ် သတ်မှတ်ပြီး မရှိသေးလျှင် အလိုအလျောက် ဖန်တီးပေးသည်။
+- `$HOME/models` အောက်က `.gguf` model တွေကို ရှာပေးတယ်။ မတွေ့ရင် `Browse…` နဲ့ ရွေးနိုင်တယ်။
+- Model အလိုက် alias နဲ့ KV cache အမျိုးအစားကို သတ်မှတ်ပေးတယ်။
+- Model folder ထဲမှာ `mmproj*.gguf` ရှိရင် Vision အတွက် ချိတ်ပေးတယ်။
+- Server command နဲ့ live log ကို GUI ထဲမှာ ပြတယ်။
+- Server အခြေအနေကို `--check` နဲ့ command line မှ စစ်နိုင်တယ်။
+
+## $\color{red}{\text{Model မူလသတ်မှတ်ချက်များ}}$
+
+Model တစ်ခုကို ရွေးလိုက်တဲ့အခါ အောက်ပါ default များကို သုံးပါတယ်။
+
+| Model | Context | KV cache | Vision | Thinking |
+|---|---:|---|---|---|
+| Inkling 2 Mini | `256K` | `q8_0` | `mmproj` ရှိလျှင် | ဖွင့်/ပိတ်နိုင် |
+| Qwen3.6-35B-A3B | `256K` | `q8_0` | `mmproj` ရှိလျှင် | ဖွင့်/ပိတ်နိုင် |
+| Qwen3-Coder-30B-A3B | `256K` | `q4_0` | မရ | မရ |
+
+Context ကို dropdown မှ `2K` မှ `1M` အထိ ရွေးနိုင်ပါတယ်။ `256K` ကျော်တဲ့ Qwen model တွေအတွက် app က Yarn RoPE scaling ကို ထည့်ပေးပါတယ်။ Context ကြီးလေလေ RAM/VRAM ပိုသုံးပြီး server ပိုနှေးနိုင်ပါတယ်။
+
+Qwen3-Coder ရဲ့ 48 layer လုံး full attention ဖြစ်တဲ့အတွက် 12 GB VRAM ပေါ် `256K` context သုံးရာမှာ `q4_0` KV cache ကို default ထားပါတယ်။ KV cache ကို `q8_0`, `q4_0` သို့မဟုတ် `f16` အဖြစ် ပြောင်းနိုင်ပါတယ်။
+
+## $\color{red}{\text{Server ရွေးချယ်စရာများ}}$
+
+- `Thinking` — Inkling နဲ့ Qwen3.6 အတွက် ဖွင့်/ပိတ်နိုင်ပါတယ်။ Qwen3-Coder-Instruct မှာ thinking မပါလို့ ဒီရွေးချယ်မှုကို ပိတ်ထားပါတယ်။
+- `Vision` — Model နဲ့ `mmproj` ဖိုင်က ပံ့ပိုးမှ ဖွင့်နိုင်ပါတယ်။
+- `Parallel` — တစ်ပြိုင်နက် request slot `1` မှ `4` အထိ ရွေးနိုင်ပါတယ်။
+- `Host`, `Port`, `Alias` — Server လိပ်စာ၊ port နဲ့ model ID ကို သတ်မှတ်ပါတယ်။ Client config ထဲက model ID ဟာ `Alias` နဲ့ တူရပါမယ်။
+- `Start`, `Stop`, `Restart` — Server ကို ထိန်းချုပ်ပါတယ်။ တစ်ချိန်တည်းမှာ server တစ်ခုသာ run ပါ။
+
+App က model တွေအတွက် `--jinja`, `--n-predict -1`, `-ngl 99`, `-fa on` နဲ့ `-cmoe --moe-cache-mib auto` ကို သတ်မှတ်ပေးပါတယ်။ CUDA 13 library ကို `LD_LIBRARY_PATH` မှတစ်ဆင့် သုံးပြီး system CUDA ကို မပြောင်းပါ။
 
 ## $\color{red}{\text{အသုံးပြုပုံ}}$
 
-Model ကို သုံးလိုလျှင် [setup guide](../README/01_inkling_2_mini_local_server_setup_(server_side).md) မှာ model ကို `$HOME/models` သို့ download လုပ်ပြီး dropdown ကနေရွေးပါ။ Inkling 2 Mini၊ Qwen3.6-35B-A3B နှင့် Qwen3-Coder-30B-A3B-Instruct သုံးခုလုံးကို dropdown တွင် ရှာတွေ့ပါမည်။ GUI မှာ တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်သည်။ VS Code မှာလည်း server ပေါ် လက်ရှိ run နေသော model နဲ့ ကိုက်ညီသည့် model entry ကိုရွေးပါ။
+ပထမဦးစွာ [server setup guide](../README/01_inkling_2_mini_local_server_setup_(server_side).md) အတိုင်း `llama.cpp` နဲ့ model ဖိုင်တွေကို ပြင်ဆင်ပါ။ ပြီးလျှင် repo root ကနေ ဒီ command တွေကို run ပါ။
 
 ```bash
-cd /home/hmue_gyi/Desktop/Git/inkling_2_mini_setup/01_server_app
-./setup_env.sh   # ပထမအကြိမ် .venv နှင့် requirements.txt စစ်ရန်
+cd 01_server_app
+./setup_env.sh   # ပထမအကြိမ် environment ပြင်ရန်
 ./run.sh         # GUI ဖွင့်ရန်
 ```
 
-CLI စစ်ဆေးရန်-
+GUI ထဲမှာ model ရွေးပြီး `Start` ကိုနှိပ်ပါ။ Server တစ်ကြိမ်လျှင် model တစ်ခုသာ run နိုင်ပါတယ်။ VS Code သို့မဟုတ် OpenCode မှာလည်း server ပေါ် လက်ရှိ run နေတဲ့ model နဲ့ ကိုက်ညီသော entry ကို ရွေးပါ။
+
+GUI မဖွင့်ဘဲ configuration နဲ့ server status စစ်ရန်:
 
 ```bash
 ./run.sh --check
 ```
 
-## $\color{red}{\text{ဖိုင်ဖွဲ့စည်းပုံ}}$
+## $\color{red}{\text{လိုအပ်သော ဖိုင်များ}}$
 
-- [app.py](./app.py) — Self-contained Tkinter GUI နှင့် `llama-server` runner (အခြား local module မလိုပါ)
-- [requirements.txt](./requirements.txt) — Pinned dependencies (`psutil==7.2.2`, `requests==2.34.2`)
-- [setup_env.sh](./setup_env.sh) နှင့် [run.sh](./run.sh) — `.venv` တည်ဆောက်ရန်နှင့် app ဖွင့်ရန် scripts
-- [assets/gui_app.png](./assets/gui_app.png) — Application UI ပုံ
+- `llama-server` — ပုံမှန်အားဖြင့် `$HOME/tools/inkling-llama/llama.cpp/llama-server` မှာ ရှိရမယ်။
+- CUDA 13 libraries — ပုံမှန်အားဖြင့် `$HOME/tools/inkling-llama/cuda13-libs/nvidia/cu13/lib` မှာ ရှိရမယ်။
+- Model files — `$HOME/models` အောက်မှာ ထားပါ။ Vision သုံးမယ်ဆိုရင် model နဲ့ `mmproj*.gguf` ကို folder တူမှာ ထားပါ။
+- Python — `python3-venv` နဲ့ Tkinter လိုပါတယ်။ Ubuntu မှာ Tkinter မရှိရင် `sudo apt install python3-tk` ကို run ပါ။
+
+## $\color{red}{\text{ဖိုင်များ}}$
+
+- [app.py](./app.py) — Tkinter GUI နဲ့ server runner
+- [requirements.txt](./requirements.txt) — Python package များ
+- [setup_env.sh](./setup_env.sh) — Virtual environment ပြင်ဆင်ရန်
+- [run.sh](./run.sh) — App ဖွင့်ရန်
+- [assets/gui_app.png](./assets/gui_app.png) — GUI ပုံ
 
 ## $\color{red}{\text{References}}$
 
-References:
-
-- [../README/01_inkling_2_mini_local_server_setup_(server_side).md](../README/01_inkling_2_mini_local_server_setup_(server_side).md)
-- [../README/99_recommended_models.md](../README/99_recommended_models.md)
-- [../To_Learn/01_inkling_2_mini_context_size_test.md](../To_Learn/01_inkling_2_mini_context_size_test.md)
+- [Local server setup guide](../README/01_inkling_2_mini_local_server_setup_(server_side).md)
+- [Model recommendations](../README/99_recommended_models.md)
+- [Inkling context size tests](../To_Learn/01_inkling_2_mini_context_size_test.md)
