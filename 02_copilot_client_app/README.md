@@ -28,5 +28,5 @@ Linux တွင် Tkinter မရှိပါက `sudo apt install python3-tk` �
 ## $\color{red}{\text{References}}$
 
 - [app.py](app.py) — VS Code Copilot Client Config GUI
-- [../02_link_with_vs_code_(client_side).md](../02_link_with_vs_code_(client_side).md) — VS Code `chatLanguageModels.json` ချိတ်ဆက်နည်း
+- [VS Code setup guide](../README/02_link_with_vs_code_(client_side).md) — VS Code `chatLanguageModels.json` ချိတ်ဆက်နည်း
 - [../01_server_app/README.md](../01_server_app/README.md) — Local GGUF Model Server GUI app

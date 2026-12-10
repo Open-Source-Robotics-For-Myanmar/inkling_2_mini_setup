@@ -29,5 +29,5 @@ Linux တွင် Tkinter မရှိပါက `sudo apt install python3-tk` �
 ## $\color{red}{\text{References}}$
 
 - [app.py](app.py) — OpenCode Client Config GUI
-- [../03_link_with_vs_open_code_(client_side).md](../03_link_with_vs_open_code_(client_side).md) — `opencode.jsonc` ချိတ်ဆက်နည်း
+- [OpenCode setup guide](../README/03_link_with_vs_open_code_(client_side).md) — `opencode.jsonc` ချိတ်ဆက်နည်း
 - [../01_server_app/README.md](../01_server_app/README.md) — Local GGUF Model Server GUI app

@@ -4,7 +4,7 @@ Local `llama.cpp` server (`192.168.1.34:8081`) ပေါ်က **Inkling 2 Mini*
 
 ## $\color{red}{\text{၁။ ကြိုတင်စစ်ရန်}}$
 
-[01_inkling_2_mini_local_server_setup_(server_side).md](01_inkling_2_mini_local_server_setup_(server_side).md) သို့မဟုတ် [01_server_app/README.md](01_server_app/README.md) အတိုင်း server ကို `--host 0.0.0.0 --port 8081` ဖြင့် run ထားပါ။
+[01_inkling_2_mini_local_server_setup_(server_side).md](01_inkling_2_mini_local_server_setup_(server_side).md) သို့မဟုတ် [01_server_app/README.md](../01_server_app/README.md) အတိုင်း server ကို `--host 0.0.0.0 --port 8081` ဖြင့် run ထားပါ။
 
 ```bash
 curl http://192.168.1.34:8081/v1/models
@@ -133,7 +133,7 @@ Server တစ်ကြိမ်လျှင် model တစ်ခုသာ run �
 ## $\color{red}{\text{References}}$
 
 - [01_inkling_2_mini_local_server_setup_(server_side).md](01_inkling_2_mini_local_server_setup_(server_side).md) — server နှင့် model setup
-- [01_server_app/README.md](01_server_app/README.md) — GUI server app
+- [01_server_app/README.md](../01_server_app/README.md) — GUI server app
 - [02_link_with_vs_code_(client_side).md](02_link_with_vs_code_(client_side).md) — VS Code Copilot ချိတ်ဆက်နည်း
 - [02_copilot_client_app/README.md](../02_copilot_client_app/README.md) — config GUI
 - [desktop_specs.md](desktop_specs.md) — စက် specification (`192.168.1.34`)
